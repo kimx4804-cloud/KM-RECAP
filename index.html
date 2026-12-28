@@ -169,6 +169,19 @@ body{min-height:100vh}
 .tooltip{position:fixed;background:#fff;border:1px solid var(--border2);border-radius:var(--r);padding:7px 11px;font-size:11px;color:var(--text);pointer-events:none;z-index:200;opacity:0;transition:opacity .15s;max-width:180px;line-height:1.4;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
 @media(max-width:800px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto}.ind-grid{grid-template-columns:1fr}.hier-grid,.disc-grid{grid-template-columns:1fr}}
+.sit{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);margin-bottom:16px;overflow:hidden}
+.sit-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--border)}
+.sit-head h2{font-size:14px;font-weight:600}.sit-head .flag{margin:0}
+.sit-lang{margin-left:auto;display:flex;gap:4px}
+.sit-lang button{font:inherit;font-size:12px;padding:3px 10px;border:1px solid var(--border2);border-radius:var(--r);background:var(--bg2);color:var(--text2);cursor:pointer}
+.sit-lang button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.sit-lang button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sit-body{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:14px 16px}
+.sit-body h3{font-size:12px;font-weight:600;color:var(--accent);margin-bottom:4px}
+.sit-body p{font-size:14px;line-height:1.65}.sit[lang=ko] p{word-break:keep-all}
+.sit-foot{padding:10px 16px;border-top:1px solid var(--border);font-size:11px;color:var(--text2);line-height:1.6}
+.sit-foot a{color:var(--accent)}
+@media(max-width:1000px){.sit-body{grid-template-columns:1fr;gap:12px}}
 .mc-val.is-msg{font-size:15px;font-family:var(--font);color:var(--text2);line-height:1.4}
 .wb-detail-extras{font-size:10px;color:var(--text2);margin-top:6px;line-height:1.7;border-top:1px solid var(--border);padding-top:6px}
 .flag{display:inline-block;margin-top:4px;font-size:10px;padding:1px 7px;border-radius:20px;background:rgba(154,101,0,.09);color:var(--amber)}
@@ -254,6 +267,7 @@ button.ctag{font-family:var(--font)}
 
   <!-- ═══ GLOBAL VIEW ═══ -->
   <div class="view active" id="view-global">
+    <div id="global-situation"></div>
 
     <!-- Global metrics -->
     <div class="metric-grid" id="global-metrics">
@@ -340,6 +354,7 @@ button.ctag{font-family:var(--font)}
       <div class="country-hero-links" id="ch-links"></div>
     </div>
 
+    <div id="country-situation"></div>
     <div class="metric-grid" id="country-metrics">
       <div class="mc loading" id="cm-refugees">
         <div class="mc-src">UNHCR · latest</div>
@@ -607,6 +622,501 @@ function renderIndicators(containerId){
   byId(containerId).innerHTML=html;
 }
 
+/* ══ SITUATION SUMMARIES ══
+   Hand-kept text, NOT live data. To update: edit the text and sources, then change SUMMARY_DATE. */
+const SUMMARY_DATE='2026-12-28';
+const SUMMARIES={
+GLOBAL:{
+ now:{en:'Needs are rising across much of the portfolio as 2026 closes. Experts expect famine in parts of South Sudan by March 2027, fighting in Yemen has uprooted more than 400,000 people since August, and Iran is under a naval blockade. El Niño drought is hitting Papua New Guinea and Solomon Islands.',
+  ko:'2026년 말 현재 포트폴리오 여러 국가에서 인도적 수요가 늘고 있다. 남수단 일부 지역은 2027년 3월까지 기근이 예상되고, 예멘에서는 8월 이후 40만 명 넘게 새로 피란했다. 이란은 해상 봉쇄를 겪고 있으며, 파푸아뉴기니와 솔로몬제도는 엘니뇨 가뭄의 영향을 받고 있다.'},
+ year:{en:'War in Iran from 28 February drew in Lebanon. Drought deepened hunger in Kenya and Somalia, and coordinated attacks shook Mali. Syria moved the other way, with nearly 4 million people home since December 2024. Aid plans stayed far short of money: about 36% funded for Somalia, 25% for Yemen and 35.5% for the occupied Palestinian territory.',
+  ko:'2월 28일 시작된 이란 전쟁은 레바논으로 번졌다. 케냐와 소말리아에서는 가뭄으로 식량위기가 깊어졌고, 말리에서는 동시다발 공격이 일어났다. 반면 시리아에서는 2024년 12월 이후 약 400만 명이 귀환했다. 지원 재원은 크게 부족해 계획 대비 확보율이 소말리아 약 36%, 예멘 25%, 팔레스타인 35.5%에 그쳤다.'},
+ src:[['Al Jazeera, 22 Dec 2026','https://www.aljazeera.com/news/2026/12/22/famine-to-hit-several-areas-of-south-sudan-imminently-experts-warn'],['UNHCR Yemen, 22 Dec 2026','https://www.unhcr.org/ie/news/press-releases/unhcr-seeks-urgent-new-funding-yemen-s-displacement-numbers-rapidly-soar'],['UNHCR Syria, 8 Dec 2026','https://www.unhcr.org/news/press-releases/unhcr-calls-sustained-support-nearly-4-million-syrians-return-home-two-years'],['ReliefWeb: Pacific drought','https://reliefweb.int/disaster/dr-2026-000211-fji'],['OCHA oPt, 26 Nov 2026','https://www.ochaopt.org/content/humanitarian-situation-report-26-november-2026']]},
+KEN:{
+ now:{en:'An estimated 3–3.5 million people in the arid and semi-arid lands need food aid through January 2027. El Niño rains bring a risk of major floods. In October about 40,000 people crossed into Moyale to escape clashes in southern Ethiopia, adding to some 879,000 refugees and asylum-seekers already hosted.',
+  ko:'건조·반건조 지역에서 2027년 1월까지 약 300만~350만 명이 식량 지원을 필요로 한다. 엘니뇨 강우로 대규모 홍수 위험도 있다. 10월에는 에티오피아 남부 충돌을 피해 약 4만 명이 모얄레로 넘어왔으며, 케냐는 이미 난민과 비호신청자 약 87만 9천 명을 수용하고 있다.'},
+ year:{en:'The October–December 2025 rains failed, giving one of the driest seasons on record. By early 2026, 3.3 million people faced crisis-level hunger, 52% more than a year before. Floods struck in March while drought continued. Aid cuts have reduced refugee food rations.',
+  ko:'2025년 10~12월 우기에 비가 거의 오지 않아 기록적으로 건조했다. 2026년 초 위기 수준 이상의 식량불안 인구는 330만 명으로 1년 전보다 52% 늘었다. 3월에는 가뭄이 이어지는 가운데 홍수까지 겹쳤고, 원조 삭감으로 난민 식량 배급도 줄었다.'},
+ src:[['ACAPS Kenya','https://www.acaps.org/en/countries/kenya'],['IPC via ReliefWeb','https://reliefweb.int/report/kenya/drought-tightens-its-grip-northern-kenya-new-ipc-report-confirms-crisis-getting-significantly-worse'],['CARE, 27 Mar 2026','https://reliefweb.int/report/kenya/kenya-now-faces-both-flood-emergency-and-drought-crisis-country-braces-cholera-risk']]},
+GIN:{
+ limited:true,
+ now:{en:'Guinea has completed its formal transition from military rule, but civic space remains narrow: protests have been banned since 2022 and the government has dissolved 40 parties, including main opposition groups. The Simandou iron-ore project is lifting growth, while concerns about transparency and corruption persist.',
+  ko:'기니는 군정에서 벗어나는 공식 이행 절차를 마쳤지만 시민 공간은 여전히 좁다. 2022년부터 시위가 금지되어 있고, 정부는 주요 야당을 포함해 40개 정당을 해산했다. 시만두 철광석 사업이 성장을 이끌고 있으나 투명성과 부패에 대한 우려가 남아 있다.'},
+ year:{en:'Mamady Doumbouya, who led the 2021 coup, won the 28 December 2025 election with about 87% in provisional results after key rivals were kept out. He took office on 17 January 2026. The World Bank forecast growth near 10% for 2026–27. FAO has issued emergency and resilience funding needs for 2027.',
+  ko:'2021년 쿠데타를 이끈 마마디 둠부야는 주요 경쟁자들이 배제된 2025년 12월 28일 대선에서 잠정 약 87%를 얻어 당선됐고, 2026년 1월 17일 취임했다. 세계은행은 2026~27년 성장률을 10% 안팎으로 전망했다. FAO는 2027년 긴급·회복력 지원 소요를 발표했다.'},
+ src:[['CIVICUS Lens','https://lens.civicus.org/guinea-military-rule-legitimised-through-stage-managed-election/'],['EUSEE Guinea, Feb 2026','https://eusee.hivos.org/assets/2026/03/EES-Guinee-FR-2026-clean-en-GB1.pdf'],['allAfrica','https://allafrica.com/view/group/main/main/id/00095989.html'],['ReliefWeb Guinea','https://reliefweb.int/country/gin']]},
+SOM:{
+ now:{en:'About 5.4 million people were projected to face crisis-level hunger or worse in October–December 2026, including 1.5 million at emergency level. Flood risk from El Niño adds to drought and displacement. Only about 36% of the US$852 million sought for 2026 has arrived, and health and nutrition services are closing.',
+  ko:'2026년 10~12월 약 540만 명이 위기 수준 이상의 식량불안을 겪을 것으로 전망됐고, 이 중 150만 명은 비상 단계다. 가뭄과 피란에 엘니뇨 홍수 위험이 겹쳤다. 2026년 요청액 8억 5,200만 달러 가운데 약 36%만 확보되어 보건·영양 서비스가 문을 닫고 있다.'},
+ year:{en:'Failed rains in late 2025 dried up water sources and killed livestock. In February the government and UN warned that 6.5 million people faced high levels of hunger. Funding has fallen by about 75% since 2024, and disputes over constitutional reform have complicated security.',
+  ko:'2025년 말 우기 실패로 수원이 마르고 가축이 폐사했다. 2월에는 정부와 유엔이 650만 명이 심각한 식량불안에 놓였다고 경고했다. 인도적 재원은 2024년 이후 약 75% 줄었고, 헌법 개정을 둘러싼 정치 갈등이 치안을 더 어렵게 했다.'},
+ src:[['UNICEF, 23 Sep 2026','https://www.unicef.org/press-releases/hunger-and-malnutrition-crises-persist-somalia-projected-floods-and-funding'],['FAO, 25 Feb 2026','https://www.fao.org/newsroom/detail/somalia-s-humanitarian-crisis-worsening-with-6.5-million-people-facing-high-levels-of-hunger--federal-government-and-united-nations-warn/en'],['Human Rights Research, 15 Dec 2026','https://www.humanrightsresearch.org/post/somalia-s-humanitarian-crisis-deepens-as-children-and-displaced-families-lose-access-to-essential-se'],['UNRIC','https://unric.org/en/somalia-humanitarian-crisis-aid-funding-cuts/']]},
+SSD:{
+ now:{en:'Independent experts expect famine by the end of March 2027 in three Jonglei counties: Nyirol, Uror and western Akobo. About 7.3 million people face severe hunger between December and March, and 8.7 million are projected to by April–July. Fighting, dry spells and aid cuts are the main drivers.',
+  ko:'독립 전문가 위원회는 2027년 3월 말까지 종글레이주 3개 지역(니롤, 우로르, 아코보 서부)에서 기근이 발생할 것으로 본다. 12월~3월 약 730만 명이 심각한 식량불안을 겪고, 4~7월에는 870만 명으로 늘 전망이다. 교전, 건조한 날씨, 원조 삭감이 주된 원인이다.'},
+ year:{en:'Fighting between government and opposition forces resumed in Jonglei in late December 2025. Since January it has displaced roughly 465,000 people and killed more than 1,000, according to the UN. Akobo changed hands in March and April. National elections were scheduled for 22 December 2026; check the outcome separately.',
+  ko:'2025년 12월 말 종글레이에서 정부군과 반대파의 교전이 재개됐다. 유엔에 따르면 1월 이후 약 46만 5천 명이 피란하고 1,000명 넘게 숨졌다. 아코보는 3월과 4월에 점령 세력이 바뀌었다. 총선은 2026년 12월 22일로 예정되어 있었으며, 실시 여부와 결과는 별도 확인이 필요하다.'},
+ src:[['Al Jazeera, 22 Dec 2026','https://www.aljazeera.com/news/2026/12/22/famine-to-hit-several-areas-of-south-sudan-imminently-experts-warn'],['ACAPS South Sudan','https://www.acaps.org/en/countries/south-sudan'],['UNMISS, 23 Dec 2026','https://africa.com/apo/south-sudan-conflict-drought-and-funding-shortages-put-three-northern-jonglei-counties-at-risk-of-famine']]},
+STP:{
+ limited:true,
+ now:{en:'A new government led by Prime Minister Américo Ramos has put repair of public finances first. As of 11 December, civil servants had not received November pay, the 2027 budget was not drafted, and parliament had still to approve the government programme. No large humanitarian emergency was found in the sources reviewed.',
+  ko:'아메리쿠 라모스 총리의 새 정부는 재정 정상화를 최우선 과제로 내세웠다. 12월 11일 기준 공무원의 11월 급여가 지급되지 않았고, 2027년 예산안이 마련되지 않았으며, 정부 프로그램도 의회 승인을 기다리고 있었다. 검토한 자료에서 대규모 인도적 위기는 확인되지 않았다.'},
+ year:{en:'President Carlos Vila Nova was re-elected in July 2026. September’s parliamentary vote gave no party a majority: provisional counts put MLSTP on 24 and ADI on 23 of 55 seats. Ramos was reappointed in November. Youth emigration was a leading election issue. An IMF-supported programme continues.',
+  ko:'카를루스 빌라 노바 대통령은 2026년 7월 재선됐다. 9월 총선에서는 과반 정당이 없었으며, 잠정 집계로 55석 중 MLSTP가 24석, ADI가 23석을 얻었다. 라모스 총리는 11월 재임명됐다. 청년층 해외 이주가 선거의 핵심 쟁점이었고, IMF 지원 프로그램이 이어지고 있다.'},
+ src:[['Rio Times, 12 Dec 2026','https://www.riotimesonline.com/sao-tome-premier-public-finances-programme/'],['Africanews, 24 Sep 2026','https://www.africanews.com/amp/2026/09/24/sao-tome-and-principe-gears-up-for-elections-as-voters-hope-for-change/'],['IMF, 9 Apr 2026','https://www.imf.org/en/news/articles/2026/04/09/pr26109-sao-tome-and-principe-imf-completes-mission-third-review-ecf-arrangement']]},
+BDI:{
+ now:{en:'Renewed fighting in South Kivu has been pushing Congolese refugees into Burundi since the end of November 2026, with at least 1,725 arriving within 72 hours. Arrivals were continuing in late December. The country already hosted about 153,000 refugees, and response capacity is far below what is needed.',
+  ko:'2026년 11월 말부터 남키부 교전이 재개되면서 콩고민주공화국 난민이 부룬디로 넘어오고 있다. 초기 72시간에만 최소 1,725명이 도착했고, 12월 하순에도 유입이 이어졌다. 부룬디는 이미 난민 약 15만 3천 명을 수용하고 있어 대응 역량이 크게 부족하다.'},
+ year:{en:'More than 100,000 people crossed from DR Congo in December 2025. By early 2026 the overcrowded Busuma site held over 66,000, short of water, food and shelter. Burundians also returned from Tanzania, over 28,000 in two months. Aid funding fell by more than a third while refugee numbers grew by about 40%.',
+  ko:'2025년 12월 콩고민주공화국에서 10만 명 넘게 넘어왔다. 2026년 초 과밀한 부수마 수용지에는 6만 6천 명 이상이 머물렀고 물, 식량, 거처가 부족했다. 탄자니아에서도 두 달간 부룬디인 2만 8천여 명이 귀환했다. 난민은 약 40% 늘었지만 지원 재원은 3분의 1 이상 줄었다.'},
+ src:[['IRC, 3 Dec 2026','https://www.rescue.org/press-release/burundi-sees-largest-influx-refugees-year-1725-people-mostly-children-flee-conflict'],['UNHCR, 25 Dec 2026','https://data.unhcr.org/en/documents/details/125365'],['UNHCR, early 2026','https://www.unhcr.org/node/31544']]},
+CAF:{
+ now:{en:'About 2.3 million people need humanitarian assistance. Localised armed violence and climate shocks continue, and fighting in Sudan’s Darfur region is still sending refugees into areas where services are already stretched.',
+  ko:'약 230만 명이 인도적 지원을 필요로 한다. 국지적 무력 충돌과 기후 충격이 계속되고 있으며, 수단 다르푸르 교전을 피해 온 난민이 이미 기초 서비스가 부족한 지역으로 유입되고 있다.'},
+ year:{en:'General elections were held on 28 December 2025. Security improved in some areas, and the number of people in need was put 9% below 2025. Insecurity in the southeast still displaced more than 42,000 people within two months. At the end of 2025, about 427,000 people were internally displaced. Falling funding has narrowed the response.',
+  ko:'2025년 12월 28일 총선이 치러졌다. 일부 지역의 치안이 나아져 지원 필요 인구는 2025년보다 9% 적게 추산됐다. 그러나 남동부에서는 치안 악화로 두 달 사이 4만 2천 명 넘게 피란했다. 2025년 말 국내실향민은 약 42만 7천 명이었고, 재원 감소로 지원 범위가 줄었다.'},
+ src:[['ACAPS CAR','https://www.acaps.org/en/countries/central-african-republic'],['OCHA GHO 2026','https://humanitarianaction.info/document/global-humanitarian-overview-2026/article/central-african-republic-4'],['OCHA bulletin','https://response.reliefweb.int/central-african-republic/humanitarian-bulletin'],['MINUSCA, Dec 2025','https://minusca.unmissions.org/sites/default/files/2026-03/HRD%20-%20Monthly%20Report%20-%20December%202025.pdf']]},
+MLI:{
+ now:{en:'The armed group JNIM has blockaded Tonka, in the Timbuktu region, since 28 November, affecting around 14,300 residents during harvest. Some 5.1 million people need assistance in 2026. Refugee arrivals from Burkina Faso and Niger are adding pressure in areas that are already insecure.',
+  ko:'무장단체 JNIM이 11월 28일부터 통북투주 통카를 봉쇄해 수확기에 주민 약 1만 4,300명이 영향을 받고 있다. 2026년 지원이 필요한 인구는 510만 명이다. 부르키나파소와 니제르에서 온 난민이 늘어 이미 불안정한 지역의 부담이 커지고 있다.'},
+ year:{en:'On 25 April, JNIM and the Azawad Liberation Front struck Bamako, Kati, Gao, Kidal, Mopti and Sévaré at once. JNIM then announced a siege of the capital. A second joint offensive began in the north and centre on 4 July. Blockades have disrupted fuel, food and aid, building on the fuel crisis of late 2025.',
+  ko:'4월 25일 JNIM과 아자와드해방전선이 바마코, 카티, 가오, 키달, 몹티, 세바레를 동시에 공격했고, JNIM은 이어 수도 포위를 선언했다. 7월 4일에는 북부와 중부에서 두 번째 합동 공세가 시작됐다. 2025년 말 연료 위기에 이어 봉쇄로 연료, 식량, 구호 활동이 차질을 빚었다.'},
+ src:[['ACAPS Mali','https://www.acaps.org/en/countries/mali'],['Al Jazeera, 28 Apr 2026','https://www.aljazeera.com/video/newsfeed/2026/4/28/armed-group-announces-siege-on-mali-capital'],['OHCHR via UN News, 5 May 2026','https://www.globalsecurity.org/military/library/news/2026/05/mil-260505-unnews02.htm']]},
+ZWE:{
+ now:{en:'The government said in December that about two million rural people face food shortages in 2027. It will monitor rainfall and may extend help later in the year. A separate urban plan, expected to rely mainly on cash transfers, awaits the results of the 2026 urban assessment.',
+  ko:'정부는 12월, 2027년에 농촌 주민 약 200만 명이 식량 부족을 겪을 것이라고 밝혔다. 강우 상황을 지켜보며 추가 지원을 검토할 계획이다. 현금 지원 중심의 도시 대응 계획은 2026년 도시 취약성 평가 결과가 나온 뒤 마련된다.'},
+ year:{en:'Between January and March 2026, 2.9 million people (18%) were food insecure. That is well below the level after the 2024 El Niño drought, but shows that hunger returns even in better years. WFP ended one food aid programme in December 2025 for lack of funds. Its proposed 2027–31 country plan is costed at about US$180 million.',
+  ko:'2026년 1~3월 인구의 18%인 290만 명이 식량불안을 겪었다. 2024년 엘니뇨 가뭄 이후보다는 크게 줄었지만, 작황이 나은 해에도 식량 문제가 반복됨을 보여준다. WFP는 재원 부족으로 2025년 12월 한 식량 지원 사업을 끝냈으며, 2027~31년 국가계획안은 약 1억 8천만 달러 규모다.'},
+ src:[['allAfrica, 16 Dec 2026','https://allafrica.com/stories/202612160073.html'],['WFP country plan 2027–31 (draft)','https://executiveboard.wfp.org/document_download/WFP-0000175037'],['WFP brief, Dec 2025','https://docs.wfp.org/api/documents/WFP-0000171934/download']]},
+COM:{
+ limited:true,
+ now:{en:'Disease outbreaks are the main concern in recent reports. The Red Cross set up a cholera early action protocol in August 2026 because Comoros has close sea and air links with countries that have repeated outbreaks. The islands also remain exposed to cyclones, floods, water shortages and activity at the Karthala volcano.',
+  ko:'최근 보고서의 주된 관심사는 감염병이다. 코모로는 콜레라가 반복되는 동아프리카 국가들과 해상·항공으로 밀접하게 연결되어 있어, 적십자가 2026년 8월 콜레라 조기 행동 계획을 마련했다. 사이클론, 홍수, 물 부족, 카르탈라 화산 활동의 위험도 여전하다.'},
+ year:{en:'The government declared a public health emergency on 13 January 2026 after the first mpox cases; 42 were confirmed by 30 April. This followed a cholera epidemic that lasted until August 2025, after the country’s largest recorded outbreak in 2024. Recovery from Cyclone Chido (December 2024) and the 2025 floods has continued.',
+  ko:'첫 엠폭스 환자가 확인된 뒤 정부는 2026년 1월 13일 공중보건 비상사태를 선포했고, 4월 30일까지 확진자는 42명이었다. 이에 앞서 2024년 역대 최대 규모의 콜레라 유행이 2025년 8월까지 이어졌다. 2024년 12월 사이클론 치도와 2025년 홍수 피해의 복구도 계속됐다.'},
+ src:[['IFRC cholera protocol, Aug 2026','https://go-api.ifrc.org/api/DownloadFile/96556/MDRKM015 sEAP Summary'],['IFRC mpox update','https://go-api.ifrc.org/api/DownloadFile/95026/MDRKM014du1'],['IFRC annual report 2025','https://go-api.ifrc.org/api/DownloadFile/90318/Comoros_INP_AR_2025']]},
+LBN:{
+ now:{en:'Hostilities persist in the south despite the June ceasefire framework. About 2.99 million people need assistance, and around 1.05 million face high levels of acute food insecurity. Fuel costs have roughly doubled since January. The country also hosted about 855,000 registered Syrian refugees at the end of September.',
+  ko:'6월 휴전 합의에도 남부에서 적대행위가 이어지고 있다. 약 299만 명이 지원을 필요로 하고, 약 105만 명이 심각한 급성 식량불안을 겪고 있다. 연료비는 1월 이후 약 두 배로 올랐다. 9월 말 기준 등록된 시리아 난민은 약 85만 5천 명이다.'},
+ year:{en:'The 2024 ceasefire collapsed on 2 March 2026 as the Iran war spread. More than one million people were displaced, and by 1 June Israeli forces controlled nearly a fifth of the country. About 860,000 had returned by August, often to damaged homes and services. Nearly 100,000 students could not go back to school in autumn.',
+  ko:'이란 전쟁이 번지면서 2024년 휴전은 2026년 3월 2일 무너졌다. 100만 명 넘게 피란했고, 6월 1일 기준 이스라엘군이 국토의 약 5분의 1을 장악했다. 8월까지 약 86만 명이 돌아왔지만 주택과 기반시설 피해가 컸다. 가을 학기에는 학생 약 10만 명이 학교로 돌아가지 못했다.'},
+ src:[['ACAPS Lebanon','https://www.acaps.org/en/countries/lebanon'],['UNICEF SitRep 6, Nov 2026','https://www.unicef.org/media/185516/file/UNICEF-Lebanon-Situation-Report-No-6-September-2026.pdf'],['UN News, Aug 2026','https://news.un.org/en/story/2026/08/1168163'],['ReliefWeb analysis, Apr 2026','https://reliefweb.int/report/lebanon/lebanon-crisis-situation-analysis-period-200426-260426']]},
+JOR:{
+ now:{en:'Jordan had about 309,000 registered Syrian refugees on 30 November 2026, down from 381,000 at the end of May. Not all of that fall is necessarily due to returns. Refugees from Iraq, Yemen and Sudan are also registered. UNHCR supports people who choose to go back but does not promote large-scale return.',
+  ko:'2026년 11월 30일 기준 요르단의 등록 시리아 난민은 약 30만 9천 명으로, 5월 말 38만 1천 명보다 줄었다. 다만 감소분이 모두 귀환은 아닐 수 있다. 이라크, 예멘, 수단 출신 난민도 등록되어 있다. UNHCR은 자발적 귀환을 지원하지만 대규모 귀환을 권장하지는 않는다.'},
+ year:{en:'Over 173,000 registered refugees went back to Syria from Jordan in 2025, peaking mid-year. The pace then slowed, with about 20,600 returns in the first five months of 2026. The caseload is shrinking, but those who remain still depend on access to work, health care and documents.',
+  ko:'2025년 한 해 요르단에서 시리아로 돌아간 등록 난민은 17만 3천 명이 넘었고, 귀환은 연중반에 정점을 찍었다. 이후 속도가 느려져 2026년 1~5월 귀환자는 약 2만 600명이었다. 난민 수는 줄고 있지만, 남은 이들에게는 일자리, 의료, 서류 접근이 여전히 중요하다.'},
+ src:[['UNHCR Jordan data','https://data.unhcr.org/en/country/jor'],['UNHCR returns update, Apr–May 2026','https://www.unhcr.org/sites/default/files/docs/default/2026-07/unhcr-returns-to-syria-regional-update-April-May-2026_0.pdf'],['UNHCR Jordan results 2025','https://www.unhcr.org/sites/default/files/2026-06/unhcr-annual-results-report-2025-jordan.pdf']]},
+YEM:{
+ now:{en:'Fighting has displaced more than 400,000 people inside Yemen since the start of August 2026, and about 6,000 have fled to Djibouti and Somalia. UNHCR fears new displacement could pass 800,000 by May 2027. The US$2.16 billion humanitarian plan for 2026 is only about 25% funded.',
+  ko:'2026년 8월 초 이후 교전으로 예멘 안에서 40만 명 넘게 피란했고, 약 6천 명이 지부티와 소말리아로 떠났다. UNHCR은 신규 피란민이 2027년 5월까지 80만 명을 넘을 수 있다고 우려한다. 21억 6천만 달러 규모의 2026년 인도적 지원 계획은 약 25%만 확보됐다.'},
+ year:{en:'The country entered 2026 with a collapse in aid funding and more than half the population projected to face crisis-level hunger. Over 5.2 million people were already displaced before large-scale fighting returned in August. More than 8,600 of the 9,400 refugees in Kharaz camp have since been forced to flee.',
+  ko:'예멘은 원조 재원이 급감하고 인구 절반 이상이 위기 수준의 식량불안을 겪을 것으로 전망되는 가운데 2026년을 맞았다. 8월 대규모 교전이 재개되기 전에도 520만 명 넘게 피란 상태였다. 이후 카라즈 난민캠프의 9,400명 중 8,600명 이상이 다시 피란했다.'},
+ src:[['UNHCR, 22 Dec 2026','https://www.unhcr.org/ie/news/press-releases/unhcr-seeks-urgent-new-funding-yemen-s-displacement-numbers-rapidly-soar'],['Saudi Gazette, 23 Dec 2026','https://saudigazette.com.sa/article/667168/world/un-refugee-agency-issues-urgent-yemen-appeal'],['WHO appeal 2026','https://reliefweb.int/report/yemen/yemen-who-health-emergency-appeal-2026']]},
+IRN:{
+ now:{en:'Iran is under a US naval blockade while the wider conflict remains unresolved. The IMF said on 10 December that seaborne oil exports had effectively stopped and inflation was above 80%. An influenza wave is straining a health system with 73 damaged hospitals and shortages of vaccines and medicines.',
+  ko:'분쟁이 해결되지 않은 가운데 이란은 미국의 해상 봉쇄를 받고 있다. IMF는 12월 10일 해상 원유 수출이 사실상 멈췄고 물가상승률이 80%를 넘는다고 밝혔다. 병원 73곳이 파손되고 백신과 의약품이 부족한 상황에서 독감까지 유행해 보건체계의 부담이 크다.'},
+ year:{en:'US and Israeli strikes began on 28 February 2026 and killed Supreme Leader Ali Khamenei. About 3.2 million people were temporarily displaced. A ceasefire took effect on 8 April, but US attacks resumed on 7 July and hit the power grid. The rial has lost about 60% of its value against the dollar in a year.',
+  ko:'2026년 2월 28일 미국과 이스라엘의 공습이 시작되어 최고지도자 알리 하메네이가 사망했다. 약 320만 명이 일시적으로 피란했다. 4월 8일 휴전이 발효됐으나 7월 7일 미국의 공격이 재개되어 전력망이 타격을 입었다. 리알화 가치는 1년 사이 달러 대비 약 60% 떨어졌다.'},
+ src:[['ACAPS Iran','https://www.acaps.org/en/countries/iran'],['AFP/Ahram, 10 Dec 2026','https://english.ahram.org.eg/News/585651.aspx'],['NPR/OPB, 29 Aug 2026','https://www.opb.org/article/2026/08/29/6-months-into-iran-war-iranian-regime-remains-entrenched/']]},
+SYR:{
+ now:{en:'Security has improved in many areas, but 15.6 million people need assistance. About 5.54 million remain internally displaced and some 3.8 million refugees are still in neighbouring countries. Housing, schools, health services and jobs are the main obstacles to lasting return.',
+  ko:'많은 지역에서 치안이 나아졌지만 1,560만 명이 지원을 필요로 한다. 약 554만 명이 여전히 국내실향민이고, 약 380만 명은 주변국에 난민으로 남아 있다. 주택, 학교, 보건 서비스, 일자리 부족이 안정적인 귀환을 가로막는 주된 요인이다.'},
+ year:{en:'Two years after the fall of the Assad government, nearly 4 million people have gone home: about 1.86 million from abroad and 2.11 million within Syria. Hostilities in Aleppo in January 2026 caused new displacement. UNHCR’s funding for the Syria situation dropped from US$789 million in 2024 to US$420 million in 2026.',
+  ko:'아사드 정권 붕괴 후 2년간 약 400만 명이 귀환했으며, 해외에서 약 186만 명, 국내에서 약 211만 명이 돌아왔다. 2026년 1월에는 알레포 교전으로 새로운 피란이 발생했다. UNHCR의 시리아 상황 대응 재원은 2024년 7억 8,900만 달러에서 2026년 4억 2,000만 달러로 줄었다.'},
+ src:[['UNHCR, 8 Dec 2026','https://www.unhcr.org/news/press-releases/unhcr-calls-sustained-support-nearly-4-million-syrians-return-home-two-years'],['UNRIC','https://unric.org/en/syrian-refugees-return-home-humanitarian-crisis/']]},
+PSE:{
+ now:{en:'In Gaza nearly 1.4 million people, 65% of the population, live in tents or makeshift shelters, and December storms have flooded hundreds of sites. OCHA reports continuing strikes and limits on the entry of supplies. In the West Bank, military operations, settler violence and demolitions continue to displace people.',
+  ko:'가자지구에서는 인구의 65%인 약 140만 명이 천막이나 임시 거처에서 지내며, 12월 폭풍우로 수백 곳이 침수됐다. OCHA는 공습이 계속되고 물자 반입도 제한되고 있다고 보고한다. 서안지구에서는 군사작전, 정착민 폭력, 주택 철거로 피란이 이어지고 있다.'},
+ year:{en:'A ceasefire has been in place since 10 October 2025, yet Gaza’s Ministry of Health reports 1,783 people killed since then. OCHA recorded peak levels of settler violence linked to the 2026 olive harvest. The US$4.06 billion appeal for 2026 was 35.5% funded in late November. The UN is asking for US$4.6 billion for 2027.',
+  ko:'2025년 10월 10일부터 휴전이 시행 중이지만, 가자 보건부는 이후 1,783명이 숨졌다고 집계했다. OCHA에 따르면 2026년 올리브 수확기의 정착민 폭력은 최고 수준이었다. 40억 6천만 달러 규모의 2026년 긴급 호소는 11월 말 35.5%만 확보됐고, 유엔은 2027년에 46억 달러를 요청했다.'},
+ src:[['OCHA, 17 Dec 2026','https://www.ochaopt.org/content/humanitarian-situation-report-17-december-2026'],['OCHA, 10 Dec 2026','https://www.ochaopt.org/content/humanitarian-situation-report-10-december-2026'],['OCHA, 26 Nov 2026','https://www.ochaopt.org/content/humanitarian-situation-report-26-november-2026'],['Al Jazeera, 22 Dec 2026','https://www.aljazeera.com/amp/news/2026/12/22/un-raises-palestinian-aid-appeal-as-israeli-barriers-hike-costs']]},
+ARM:{
+ limited:true,
+ now:{en:'Security has improved since hostilities with Azerbaijan ended, but the sources reviewed, which run to October, show no signed peace treaty. Azerbaijan wants Armenia to change its constitution first. Refugees from Nagorno-Karabakh report hostility and government pressure, and their long-term integration remains a sensitive issue.',
+  ko:'아제르바이잔과의 적대행위가 끝난 뒤 안보 상황은 나아졌지만, 10월까지의 자료에서는 평화조약 서명이 확인되지 않았다. 아제르바이잔은 아르메니아의 헌법 개정을 먼저 요구한다. 나고르노카라바흐 출신 난민은 혐오와 정부의 압박을 호소하고 있으며, 장기 정착은 여전히 민감한 문제다.'},
+ year:{en:'Prime Minister Nikol Pashinyan’s Civil Contract party won the 7 June 2026 election with 49.8%, which was seen as support for his peace agenda. Talks with Azerbaijan resumed afterwards, building on the text initialled in Washington in August 2025. Work also advanced on a planned US-backed transit route through southern Armenia.',
+  ko:'니콜 파시냔 총리의 시민계약당이 2026년 6월 7일 총선에서 49.8%로 승리했으며, 이는 그의 평화 노선에 대한 지지로 해석됐다. 이후 2025년 8월 워싱턴에서 가서명한 합의문을 바탕으로 아제르바이잔과 대화가 재개됐다. 미국이 지원하는 남부 통과 운송로 구상도 진전됐다.'},
+ src:[['Jamestown, 22 Jun 2026','https://jamestown.org/armenias-election-results-telling-for-azerbaijan-peace-process/'],['Carleton University, Aug 2026','https://carleton.ca/eetn/2026/armenia-after-the-2026-elections-promise-and-peril/'],['Foreign Policy, 2 Oct 2026','https://foreignpolicy.com/2026/10/02/pashinyan-karabakh-armenia-democracy-azerbaijan-refugees'],['Chatham House, 27 May 2026','https://www.chathamhouse.org/2026/05/armenias-election-voters-decide-pashinyans-peace-agenda']]},
+PNG:{
+ now:{en:'El Niño drought has left about 2 million people in urgent need, and the event has not yet peaked. In December the government and UN launched a US$33.4 million joint response plan running from November 2026 to April 2027. Recurring communal violence in the Highlands continues to displace people and limit access.',
+  ko:'엘니뇨 가뭄으로 약 200만 명이 긴급 지원을 필요로 하며, 엘니뇨는 아직 정점에 이르지 않았다. 정부와 유엔은 12월에 3,340만 달러 규모의 공동 대응계획(2026년 11월~2027년 4월)을 발표했다. 고지대에서는 반복되는 공동체 간 폭력으로 피란과 접근 제한이 이어지고 있다.'},
+ year:{en:'Conflict in Enga Province has changed from customary tribal fighting into sustained, more professional violence, according to an April 2026 analysis. Cyclone Maila prompted a Red Cross emergency operation the same month. The country also remains highly exposed to earthquakes, volcanic eruptions and landslides.',
+  ko:'2026년 4월 분석에 따르면 엥가주의 분쟁은 전통적 부족 싸움에서 지속적이고 전문화된 폭력으로 바뀌었다. 같은 달 사이클론 마일라로 적십자가 긴급 대응에 나섰다. 지진, 화산 폭발, 산사태에도 매우 취약하다.'},
+ src:[['Govt. PNG/UN, 17 Dec 2026','https://reliefweb.int/report/papua-new-guinea/papua-new-guinea-launches-us334-million-joint-sector-drought-response-plan-el-nino-pushes-2-million-urgent-need'],['CARE Enga analysis, Apr 2026','https://reliefweb.int/report/papua-new-guinea/enga-province-papua-new-guinea-conflict-and-context-analysis-april-2026'],['OCHA country profile, Mar 2026','https://reliefweb.int/report/papua-new-guinea/papua-new-guinea-country-profile-march-2026']]},
+TLS:{
+ limited:true,
+ now:{en:'Timor-Leste is stable and growing modestly, with inflation at 0.48% in July 2026. The economy still relies on the Petroleum Fund, which pays for most of the state budget. The World Bank warns that higher commodity prices and a severe El Niño could hurt growth and food supplies.',
+  ko:'동티모르는 대체로 안정적이며 완만하게 성장하고 있다. 2026년 7월 물가상승률은 0.48%였다. 다만 경제는 국가 예산의 대부분을 떠받치는 석유기금에 크게 의존한다. 세계은행은 원자재 가격 상승과 강한 엘니뇨가 성장과 식량 공급에 타격을 줄 수 있다고 경고한다.'},
+ year:{en:'The country became ASEAN’s 11th member on 26 October 2025 and has spent the past year adapting its rules and institutions. In April the ADB projected average growth of 4.0% for 2026 and 2027. Farming supports about half the population, yet poverty and structural food insecurity persist.',
+  ko:'2025년 10월 26일 아세안의 11번째 회원국이 된 뒤 1년간 제도 정비에 힘썼다. 4월 ADB는 2026~27년 평균 성장률을 4.0%로 전망했다. 인구의 약 절반이 농업에 의존하지만 빈곤과 구조적 식량불안이 계속되고 있다.'},
+ src:[['World Bank outlook, 2026','https://www.developmentaid.org/api/frontend/cms/file/2026/11/mpo-tls.pdf'],['ADB, 10 Apr 2026','https://www.adb.org/tet/news/timor-leste-economic-outlook-remains-stable-2026-and-2027-adb'],['RSIS, 23 Jun 2026','https://rsis.edu.sg/wp-content/uploads/2026/06/CO26135.pdf'],['JETRO, 12 Jun 2026','https://www.jetro.go.jp/biz/areareports/2026/0a2ee9287a5f871d.html'],['BTI country report','https://bti-project.org/en/reports/country-report/TLS']]},
+SLB:{
+ now:{en:'A nationwide meteorological drought linked to El Niño is affecting nine provinces. Communities report stressed crops, less food and lower incomes, and dry conditions are expected to last into 2027. An assessment in western Choiseul found that relief would depend mainly on small boats, manual handling and scarce fuel and storage.',
+  ko:'엘니뇨로 전국적인 기상 가뭄이 발생해 9개 주가 영향을 받고 있다. 주민들은 작황 악화, 식량 부족, 소득 감소를 호소하며, 건조한 날씨는 2027년까지 이어질 전망이다. 초이셀 서부 현장 평가에서는 구호 물자 전달이 소형 선박과 수작업에 의존하고 연료와 보관 시설 확인이 필요한 것으로 나타났다.'},
+ year:{en:'Tropical Cyclone Maila, one of the strongest storms to hit the country, reached Category 5 in April 2026 and affected about 120,000 people. A State of Disaster was declared for Western and Choiseul provinces on 10 April. Schools and services were disrupted for weeks, so the drought is reaching communities still recovering.',
+  ko:'솔로몬제도를 강타한 역대 최강급 사이클론 마일라가 2026년 4월 5등급까지 발달해 약 12만 명이 피해를 입었다. 4월 10일 웨스턴주와 초이셀주에 재난사태가 선포됐고, 학교와 기초 서비스가 몇 주간 차질을 빚었다. 가뭄은 아직 복구 중인 지역사회에 다시 부담을 주고 있다.'},
+ src:[['ReliefWeb: Pacific drought','https://reliefweb.int/disaster/dr-2026-000211-fji'],['Choiseul assessment, Nov 2026','https://reliefweb.int/report/solomon-islands/choiseul-logistics-and-access-assessment-field-assessment-29-october-5-november-2026-updated-16-november-2026'],['OCHA/PHT, 17 Apr 2026','https://reliefweb.int/report/solomon-islands/tropical-cyclone-maila-pacific-humanitarian-team-situation-report-no1-17-april-2026']]}
+};
+/* further sentences and sources, appended to the texts above */
+Object.entries({
+"GLOBAL": {
+"now": {
+"en": "The 20 countries are the origin of 10.02 million refugees, and UNHCR counts 15.95 million internally displaced people in nine of them (2025 data).",
+"ko": "20개국 출신 난민은 1,002만 명이며, UNHCR 통계상 이 중 9개국에 국내실향민 1,595만 명이 있다(2025년 자료)."
+},
+"year": {
+"en": "Politics also shifted: Guinea and the Central African Republic voted in December 2025, and Armenia and São Tomé and Príncipe in 2026.",
+"ko": "정치 일정도 이어져 기니와 중앙아프리카공화국은 2025년 12월, 아르메니아와 상투메프린시페는 2026년에 선거를 치렀다."
+},
+"src": []
+},
+"KEN": {
+"now": {
+"en": "In Moyale more than 15,000 people are staying in schools, churches and a hospital; food is the most urgent need, followed by water, shelter and sanitation.",
+"ko": "모얄레에서는 1만 5천 명 넘게 학교, 교회, 병원에 머물고 있으며, 식량이 가장 시급하고 식수, 거처, 위생이 뒤를 잇는다."
+},
+"year": {
+"en": "In July forecasters expected El Niño flooding on the scale of 2019 and 2023, when about 145,000 and 136,000 people were displaced.",
+"ko": "7월 전망에서는 약 14만 5천 명과 13만 6천 명이 피란했던 2019년, 2023년 수준의 엘니뇨 홍수가 예상됐다."
+},
+"src": []
+},
+"GIN": {
+"now": {
+"en": "Guinea scored 26 out of 100 in Transparency International’s 2025 Corruption Perceptions Index. FAO, WFP and IOM continue to report on food security and migration flows.",
+"ko": "2025년 국제투명성기구 부패인식지수는 100점 만점에 26점이었다. FAO, WFP, IOM이 식량안보와 이주 흐름을 계속 보고하고 있다."
+},
+"year": {
+"en": "About 6.77 million people were registered to vote. Amnesty International reported suspensions of parties and media, and enforced disappearances of critics.",
+"ko": "등록 유권자는 약 677만 명이었다. 국제앰네스티는 정당과 언론의 활동 정지, 비판 인사에 대한 강제실종을 보고했다."
+},
+"src": [
+[
+"Amnesty International",
+"https://www.amnesty.org/en/countries/africa/guinea/report-guinea/"
+]
+]
+},
+"SOM": {
+"now": {
+"en": "Families already uprooted by conflict and drought are the hardest hit by the loss of aid, and partners plan to ask for more money in 2027 than in 2026.",
+"ko": "분쟁과 가뭄으로 이미 피란한 가정이 지원 중단의 타격을 가장 크게 받고 있으며, 2027년 요청액은 2026년보다 늘어날 예정이다."
+},
+"year": {
+"en": "At least 120,000 people were displaced by drought between September and December 2025. UNICEF warned that acute malnutrition threatened 1.85 million children in 2026.",
+"ko": "2025년 9~12월에만 최소 12만 명이 가뭄으로 피란했다. UNICEF는 2026년 어린이 185만 명이 급성 영양실조 위험에 놓였다고 경고했다."
+},
+"src": [
+[
+"UN News, Dec 2025",
+"https://news.un.org/en/story/2025/12/1166654"
+],
+[
+"UNICEF appeal 2026",
+"https://reliefweb.int/report/somalia/humanitarian-action-children-2026-somalia"
+]
+]
+},
+"SSD": {
+"now": {
+"en": "An estimated 2.16 million children under five have or are expected to develop acute malnutrition through June. MSF has halted work in Pieri, Jonglei, because of insecurity.",
+"ko": "5세 미만 어린이 약 216만 명이 6월까지 급성 영양실조를 겪을 것으로 추산된다. 국경없는의사회는 치안 악화로 종글레이주 피에리에서 활동을 중단했다."
+},
+"year": {
+"en": "By May about 1.99 million people were internally displaced. In October, drone strikes on a market in disputed Abyei reportedly killed more than 220.",
+"ko": "5월 기준 국내실향민은 약 199만 명이었다. 10월에는 영유권 분쟁지인 아비에이의 시장이 드론 공격을 받아 220명 넘게 숨진 것으로 보도됐다."
+},
+"src": [
+[
+"MSF via ReliefWeb",
+"https://reliefweb.int/report/south-sudan/msf-halts-all-activities-pieri-jonglei-state-due-insecurity-and-threat-clashes"
+]
+]
+},
+"STP": {
+"now": {
+"en": "The programme also promises action on electricity, drinking water and farm output, and a move away from costly diesel power, but gives no costs or funding sources.",
+"ko": "정부 프로그램에는 전력, 식수, 농업 생산 확대와 비싼 디젤 발전에서 벗어나는 에너지 전환도 담겼지만, 비용과 재원은 제시되지 않았다."
+},
+"year": {
+"en": "About 142,000 people were eligible to vote. The IMF lists remoteness, small size, climate risk and a narrow export base as lasting constraints.",
+"ko": "유권자는 약 14만 2천 명이었다. IMF는 지리적 고립, 작은 경제 규모, 기후 위험, 좁은 수출 기반을 지속적인 제약으로 꼽는다."
+},
+"src": [
+[
+"IMF country report 2025",
+"https://www.imf.org/-/media/files/publications/cr/2025/english/1stpea2025004-source-pdf.pdf"
+]
+]
+},
+"BDI": {
+"now": {
+"en": "Most of the first arrivals were children, many without their parents. Protection, shelter, water, health care and food are the immediate needs.",
+"ko": "초기 도착자는 대부분 어린이였고 부모 없이 온 경우도 많았다. 보호, 거처, 식수, 의료, 식량 지원이 시급하다."
+},
+"year": {
+"en": "WFP had to cut refugee rations at the end of 2025, covering only about half of minimum food needs.",
+"ko": "WFP는 2025년 말 난민 배급을 줄여 최소 식량 수요의 절반가량만 충당했다."
+},
+"src": [
+[
+"WFP Burundi, Dec 2025",
+"https://docs.wfp.org/api/documents/WFP-0000171664/download"
+]
+]
+},
+"CAF": {
+"now": {
+"en": "Armed groups, military operations and crime all affect civilians and aid workers, and explosive devices are a growing threat. The response aims to reach 1.3 million of those in need.",
+"ko": "무장단체, 군사작전, 범죄가 민간인과 구호 인력에게 영향을 주고 있으며, 폭발물 위협도 커지고 있다. 대응 계획은 지원이 필요한 인구 중 130만 명을 목표로 한다."
+},
+"year": {
+"en": "At the end of 2025 more than 738,000 Central African refugees and asylum-seekers were still in neighbouring countries. UNHCR expected about 60,000 to return in 2026.",
+"ko": "2025년 말 중앙아프리카공화국 출신 난민과 비호신청자 73만 8천여 명이 주변국에 머물렀으며, UNHCR은 2026년 약 6만 명의 귀환을 예상했다."
+},
+"src": [
+[
+"UNHCR global report 2025",
+"https://www.unhcr.org/sites/default/files/2026-06/global-report-2025-situation-overview-central-african-republic.pdf"
+],
+[
+"UNHCR appeal 2026",
+"https://www.unhcr.org/sites/default/files/2025-12/Central%20Africa%20Republic%20situation%20overview%20-%20Global%20Appeal%202026.pdf"
+]
+]
+},
+"MLI": {
+"now": {
+"en": "By August Mali hosted about 221,300 Burkinabè and 78,500 Nigerien refugees; the Nigerien figure had more than doubled in a year.",
+"ko": "8월 기준 부르키나파소 난민 약 22만 1,300명, 니제르 난민 약 7만 8,500명이 머물렀으며, 니제르 난민은 1년 사이 두 배 넘게 늘었다."
+},
+"year": {
+"en": "Attacks in the Ségou region displaced nearly 4,000 people in early September and overwhelmed local reception centres.",
+"ko": "9월 초 세구주에서는 공격으로 약 4천 명이 피란해 지역 수용시설이 포화 상태가 됐다."
+},
+"src": []
+},
+"ZWE": {
+"now": {
+"en": "Refugees and asylum-seekers, mainly at the Tongogara settlement, also depend on aid; WFP assisted about 12,400 of them in December 2025.",
+"ko": "주로 통고가라 정착지에 머무는 난민과 비호신청자도 원조에 의존하며, WFP는 2025년 12월 이들 약 1만 2,400명을 지원했다."
+},
+"year": {
+"en": "For comparison, 7.1 million people lacked adequate food in December 2024. Low incomes and high prices still limit access even when harvests improve.",
+"ko": "참고로 2024년 12월에는 710만 명이 충분한 식량을 구하지 못했다. 수확이 나아져도 낮은 소득과 높은 물가가 식량 접근을 제한한다."
+},
+"src": [
+[
+"WFP annual report 2024",
+"https://docs.wfp.org/api/documents/WFP-0000165366/download"
+],
+[
+"FAO GIEWS",
+"https://www.fao.org/giews/countrybrief/country.jsp?code=ZWE&lang=en"
+]
+]
+},
+"COM": {
+"now": {
+"en": "Little new humanitarian information is being published: only three reports appeared on ReliefWeb in the past six months. Lack of reports does not mean lack of need.",
+"ko": "새로 나오는 인도적 정보가 적어 최근 6개월간 ReliefWeb에 올라온 보고서는 3건뿐이다. 보고가 없다고 해서 수요가 없다는 뜻은 아니다."
+},
+"year": {
+"en": "Preparedness has improved: a volcanic ash early action programme ran from April 2024 to April 2026, and a multi-hazard simulation was held in September 2025.",
+"ko": "대비 역량은 나아졌다. 화산재 조기 행동 사업이 2024년 4월부터 2026년 4월까지 진행됐고, 2025년 9월에는 복합재난 모의훈련이 열렸다."
+},
+"src": [
+[
+"IFRC volcanic ash report",
+"https://go-api.ifrc.org/api/DownloadFile/91324/MDRKM012 sEAP Final Report"
+],
+[
+"UNDRR",
+"https://www.undrr.org/quick/97283"
+]
+]
+},
+"LBN": {
+"now": {
+"en": "Displaced families outside collective shelters struggle with rent, food and medical costs, and farmers near the front line still cannot reach some of their land.",
+"ko": "집단 대피소 밖의 피란 가정은 임대료, 식비, 의료비를 감당하기 어렵고, 전선 인근 농민은 일부 농지에 여전히 접근하지 못한다."
+},
+"year": {
+"en": "By early June, 3,412 people had been killed. About 321,200 housing units were damaged or destroyed between October 2023 and June 2026.",
+"ko": "6월 초까지 3,412명이 숨졌다. 2023년 10월부터 2026년 6월까지 주택 약 32만 1,200채가 파손되거나 무너졌다."
+},
+"src": []
+},
+"JOR": {
+"now": {
+"en": "The registered population includes about 11,500 Iraqis, 5,900 Yemenis and 3,400 Sudanese. In March, 80% of refugees lived in host communities rather than camps.",
+"ko": "등록 인구에는 이라크인 약 1만 1,500명, 예멘인 5,900명, 수단인 3,400명이 포함된다. 3월 기준 난민의 80%는 캠프가 아닌 지역사회에 거주했다."
+},
+"year": {
+"en": "Across the region, an estimated 1.8 million Syrians had returned from neighbouring countries by the end of August 2026.",
+"ko": "지역 전체로는 2026년 8월 말까지 시리아인 약 180만 명이 주변국에서 돌아간 것으로 추산된다."
+},
+"src": [
+[
+"UNHCR Jordan, Feb–Mar 2026",
+"https://www.unhcr.org/sites/default/files/2026-06/jordan-operational-update-february-march-2026.pdf"
+],
+[
+"UNRIC",
+"https://unric.org/en/syrian-refugees-return-home-humanitarian-crisis/"
+]
+]
+},
+"YEM": {
+"now": {
+"en": "Fighting has destroyed roads and infrastructure, driven up fuel and food prices, and made it harder to cross front lines. Djibouti and Somalia are preparing for more arrivals.",
+"ko": "교전으로 도로와 기반시설이 파괴되고 연료와 생필품 가격이 급등했으며, 전선을 넘어 피하기도 어려워졌다. 지부티와 소말리아는 추가 유입에 대비하고 있다."
+},
+"year": {
+"en": "By early December rapid response teams had reached about 339,000 people affected by the escalation. WHO classes Yemen as a Grade 3 emergency, its highest level.",
+"ko": "12월 초까지 신속대응팀이 교전 피해자 약 33만 9천 명을 지원했다. WHO는 예멘을 최고 단계인 3급 비상사태로 분류한다."
+},
+"src": [
+[
+"UNICEF update 3, Dec 2026",
+"https://www.unicef.org/yemen/media/12821/file/UNICEF%20YCO%20Flash%20Update_-_November_December%202026%20.pdf.pdf"
+]
+]
+},
+"IRN": {
+"now": {
+"en": "Schools and universities in about half the country closed for more than a week in December to save energy. In a survey published on 7 December, 71% of adults reported worry the day before.",
+"ko": "12월에는 에너지를 아끼려고 전국 절반가량의 학교와 대학이 일주일 넘게 문을 닫았다. 12월 7일 발표된 조사에서 성인의 71%가 전날 걱정을 느꼈다고 답했다."
+},
+"year": {
+"en": "Iran also hosts more than 1.65 million refugees, and over 152,000 Afghans went back to Afghanistan between January and March.",
+"ko": "이란은 난민 165만 명 이상을 수용하고 있으며, 1~3월에 아프간인 15만 2천여 명이 아프가니스탄으로 돌아갔다."
+},
+"src": []
+},
+"SYR": {
+"now": {
+"en": "UNHCR stresses that returns must be voluntary, informed and safe, and that host countries still need support while refugees decide.",
+"ko": "UNHCR은 귀환이 자발적이고 충분한 정보에 근거하며 안전해야 하고, 난민이 결정을 내리는 동안 수용국 지원도 계속되어야 한다고 강조한다."
+},
+"year": {
+"en": "Large-scale return adds pressure on places where homes and services were damaged in nearly 14 years of war, which displaced more than 13 million people.",
+"ko": "약 14년의 전쟁으로 1,300만 명 넘게 피란했던 만큼, 대규모 귀환은 주택과 서비스가 파괴된 지역에 큰 부담을 주고 있다."
+},
+"src": []
+},
+"PSE": {
+"now": {
+"en": "In November only 8% of Gaza’s population could obtain cooking gas and 72% of surveyed households had trouble reaching markets. Respiratory infections are the most common reported disease.",
+"ko": "11월 가자 주민 중 취사용 가스를 구한 비율은 8%에 그쳤고, 조사 가구의 72%가 시장 이용에 어려움을 겪었다. 보고된 감염병은 호흡기 감염이 가장 많다."
+},
+"year": {
+"en": "UNICEF reported 381 children killed in Gaza since the ceasefire. West Bank unemployment stood at 28.1% in the third quarter of 2026, against 13% before October 2023.",
+"ko": "UNICEF는 휴전 이후 가자에서 어린이 381명이 숨졌다고 보고했다. 서안지구 실업률은 2026년 3분기 28.1%로, 2023년 10월 이전의 13%보다 크게 높다."
+},
+"src": []
+},
+"ARM": {
+"now": {
+"en": "Armenia has frozen its part in the Russian-led CSTO security alliance and is seeking closer ties with Europe and the United States.",
+"ko": "아르메니아는 러시아 주도의 집단안보조약기구(CSTO) 참여를 동결하고 유럽, 미국과의 관계 강화를 모색하고 있다."
+},
+"year": {
+"en": "Türkiye’s president congratulated Pashinyan for the first time, a sign of easing relations. Analysts also reported heavy Russian disinformation during the campaign.",
+"ko": "튀르키예 대통령이 처음으로 파시냔 총리에게 축하를 전해 관계 완화의 신호로 읽혔다. 선거 기간에는 러시아의 허위정보 공세가 거셌다는 분석도 나왔다."
+},
+"src": [
+[
+"IFRI, 5 Jun 2026",
+"https://www.ifri.org/sites/default/files/2026-06/ifri_zolyan_armenia_upcoming_election_2026.pdf"
+]
+]
+},
+"PNG": {
+"now": {
+"en": "Water, food and health are the main concerns in the drought. World Vision has started emergency water, sanitation and early action support for more than 23,000 people.",
+"ko": "가뭄으로 식수, 식량, 보건이 주된 과제다. 월드비전은 2만 3천여 명을 대상으로 긴급 식수·위생 및 조기 대응 지원을 시작했다."
+},
+"year": {
+"en": "In the Highlands, fighting around Kumbal had displaced about 1,310 people by September 2025, and most did not plan to return until conditions improved. A magnitude 6.6 earthquake shook Morobe in October 2025.",
+"ko": "고지대 쿰발 일대에서는 2025년 9월까지 충돌로 약 1,310명이 피란했고, 대부분 상황이 나아질 때까지 돌아가지 않겠다고 했다. 2025년 10월에는 모로베주에서 규모 6.6 지진이 발생했다."
+},
+"src": [
+[
+"UN DMT, Sep 2025",
+"https://reliefweb.int/report/papua-new-guinea/papua-new-guinea-disaster-management-team-humanitarian-update-30-september-2025"
+],
+[
+"World Vision, Dec 2026",
+"https://reliefweb.int/report/papua-new-guinea/world-vision-mobilises-emergency-wash-and-anticipatory-response-over-23000-people-el-nino-threatens-millions-papua-new-guinea"
+],
+[
+"ACAPS PNG",
+"https://www.acaps.org/en/countries/papua-new-guinea"
+]
+]
+},
+"TLS": {
+"now": {
+"en": "The Petroleum Fund covers more than 80% of the annual budget, non-oil exports are small, and much of domestic demand is met by imports.",
+"ko": "석유기금이 연간 예산의 80% 이상을 충당하고, 비석유 수출은 적으며, 국내 수요의 상당 부분을 수입에 의존한다."
+},
+"year": {
+"en": "ASEAN entry is expected to help most through trade, investment and cooperation on food security and disaster risk, but the gains depend on faster reform.",
+"ko": "아세안 가입은 무역, 투자, 식량안보와 재난 대응 협력에 도움이 될 것으로 기대되지만, 성과는 개혁 속도에 달려 있다."
+},
+"src": [
+[
+"WFP Timor-Leste",
+"https://docs.wfp.org/api/documents/WFP-0000172886/download"
+]
+]
+},
+"SLB": {
+"now": {
+"en": "Moli’s pier was unusable when assessed, so goods were landed on the shore. Tide and swell are likely to slow deliveries.",
+"ko": "평가 당시 몰리 부두는 사용할 수 없어 물자를 해안에서 직접 옮겨야 했고, 조수와 너울도 전달 속도를 늦출 수 있다."
+},
+"year": {
+"en": "The government approved SBD 10 million in emergency support. Unexploded Second World War ordnance added to the danger for storm-hit communities.",
+"ko": "정부는 긴급 지원금 1천만 솔로몬제도달러를 승인했다. 2차 세계대전 때 남은 불발탄도 피해 지역의 위험을 키웠다."
+},
+"src": [
+[
+"Solomon Islands updates",
+"https://response.reliefweb.int/pacific-region/solomon-islands"
+],
+[
+"UN News, May 2026",
+"https://news.un.org/en/story/2026/05/1167485"
+]
+]
+}
+}).forEach(([k,x])=>{const s=SUMMARIES[k];['now','year'].forEach(p=>['en','ko'].forEach(l=>{s[p][l]+=' '+x[p][l]}));s.src.push(...x.src)});
+const SUM_UI={
+ en:{title:'Situation summary',now:'Current situation',year:'Past 12 months',src:'Sources',limited:'Few recent reports found',old:'May be out of date',
+  note:d=>`As of ${d}. Written with AI assistance from the sources listed; not live and not an official KOICA position. Check the sources before citing.`},
+ ko:{title:'상황 요약',now:'현재 상황',year:'지난 1년',src:'출처',limited:'최근 자료가 적음',old:'오래된 내용일 수 있음',
+  note:d=>`${d} 기준. 위 출처를 바탕으로 AI의 도움을 받아 작성했으며, 실시간 정보나 KOICA의 공식 입장이 아닙니다. 인용 전에 출처를 확인하세요.`}
+};
+let sumLang='en';
+try{if(localStorage.getItem('sumLang')==='ko')sumLang='ko'}catch(e){}
+function renderSummary(){
+  const box=byId(currentCountry?'country-situation':'global-situation');
+  const s=SUMMARIES[currentCountry?currentCountry.wb:'GLOBAL'],t=SUM_UI[sumLang];
+  if(!s){box.innerHTML='';return}
+  const stale=(Date.now()-Date.parse(SUMMARY_DATE))/864e5>60;
+  const who=currentCountry?currentCountry.name:(sumLang==='ko'?'20개국 포트폴리오':'20-country portfolio');
+  box.innerHTML=`<section class="sit" lang="${sumLang}">
+    <div class="sit-head"><h2>${t.title} — ${who}</h2>
+      ${stale?`<span class="flag">${t.old}</span>`:''}${s.limited?`<span class="flag">${t.limited}</span>`:''}
+      <div class="sit-lang" role="group" aria-label="Summary language">${[['en','English'],['ko','한국어']].map(([k,l])=>`<button type="button" lang="${k}" aria-pressed="${sumLang===k}" onclick="setSumLang('${k}')">${l}</button>`).join('')}</div></div>
+    <div class="sit-body"><div><h3>${t.now}</h3><p>${esc(s.now[sumLang])}</p></div><div><h3>${t.year}</h3><p>${esc(s.year[sumLang])}</p></div></div>
+    <div class="sit-foot"><p>${t.src}: ${s.src.map(([l,u])=>`<a href="${esc(encodeURI(decodeURI(u)))}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}</p><p>${t.note(SUMMARY_DATE)}</p></div></section>`;
+}
+function setSumLang(l){sumLang=l;try{localStorage.setItem('sumLang',l)}catch(e){}renderSummary()}
+
 /* ══ LOAD A VIEW (country=null → portfolio) ══ */
 async function loadView(country){
   const token=++viewToken;
@@ -776,6 +1286,7 @@ function showView(c){
   renderCountryTags(allCountries);
   highlightMap();
   renderIndicators(c?'country-indicators':'global-indicators');
+  renderSummary();
   return loadView(c);
 }
 const showGlobal=()=>showView(null);
