@@ -169,6 +169,49 @@ body{min-height:100vh}
 .tooltip{position:fixed;background:#fff;border:1px solid var(--border2);border-radius:var(--r);padding:7px 11px;font-size:11px;color:var(--text);pointer-events:none;z-index:200;opacity:0;transition:opacity .15s;max-width:180px;line-height:1.4;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
 @media(max-width:800px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto}.ind-grid{grid-template-columns:1fr}.hier-grid,.disc-grid{grid-template-columns:1fr}}
+/* trends, comparison, brief */
+.topbar-left{margin-right:auto}.refresh-btn:disabled{opacity:.6;cursor:wait}
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);margin-bottom:16px;overflow:hidden}
+.panel-head{padding:11px 16px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between}
+.panel-head h2{font-size:14px;font-weight:600}
+.panel-note{padding:10px 16px;font-size:11px;color:var(--text2);border-top:1px solid var(--border)}
+.tr-grid-box{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px 22px;padding:14px 16px}
+.tr figcaption strong{display:block;font-size:13px;font-weight:600}.tr figcaption span{font-size:11px;color:var(--text2)}
+.tr p{font-size:12px;color:var(--text2)}.tr p strong{color:var(--text);font-weight:600}
+.tr-none{padding:26px 0;font-size:12px;color:var(--text2)}
+.tr-svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.tr-svg text{font:10px var(--font);fill:#556070}
+.tr-grid{stroke:#e3e8f0;stroke-width:1}.tr-grid.z{stroke:#b4becb}
+.tr-line{fill:none;stroke:#1a6fd4;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.tr-dot{fill:#1a6fd4;stroke:#fff;stroke-width:1.5}.tr-cross{stroke:#556070;stroke-width:1}
+.tr-table summary{padding:9px 16px;font-size:12px;color:var(--accent);cursor:pointer;border-top:1px solid var(--border)}
+.scroll{overflow-x:auto}.scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dt{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.dt th,.dt td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+.dt thead th{font-weight:600;color:var(--text2);vertical-align:bottom;white-space:normal;min-width:84px}
+.dt th:first-child{text-align:left;position:sticky;left:0;background:var(--bg2);z-index:1}
+.dt tbody th{font-weight:500}.dt small{display:block;font-size:10px;font-weight:400;color:var(--text2)}.dt .nr{font-size:11px;color:var(--text2)}
+.dt button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:inherit;cursor:pointer}
+.dt tbody th button{color:var(--accent)}.dt button:hover{text-decoration:underline}.dt button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#brief{display:none}
+@page{size:A4;margin:13mm}
+@media print{
+ body.briefing .shell,body.briefing .tooltip{display:none}
+ body.briefing{background:#fff}
+ body.briefing #brief{display:block;font-size:9.5pt;line-height:1.45;color:#18243a}
+ #brief[lang=ko]{word-break:keep-all}
+ #brief header{border-bottom:2px solid #1a6fd4;padding-bottom:5pt;margin-bottom:8pt}
+ #brief h1{font-size:19pt;line-height:1.2}#brief h2{font-size:10.5pt;color:#1a5cb0;margin-bottom:3pt}
+ #brief section{margin-bottom:9pt}
+ .b-sum{display:grid;grid-template-columns:1fr 1fr;gap:14pt}
+ #brief table{border-collapse:collapse;width:100%}#brief th,#brief td{text-align:left;padding:2pt 5pt;border-bottom:.5pt solid #ccd3dd}
+ #brief tr,#brief figure,#brief li{break-inside:avoid}#brief h2{break-after:avoid}
+ .b-tr{break-inside:avoid}.b-tr>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8pt}.b-tr figcaption{font-weight:600;font-size:8.5pt}
+ #brief .tr-svg text{font-size:12px}
+ #brief ul{padding-left:12pt}#brief a{color:#1a5cb0;text-decoration:none}
+ #brief footer{border-top:.5pt solid #ccd3dd;padding-top:5pt;font-size:8pt;color:#444}
+}
+@media(max-width:700px){.topbar{flex-wrap:wrap;padding:10px 14px;position:static}.topbar-left{width:100%}.view{padding:16px 14px}}
 .sit{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);margin-bottom:16px;overflow:hidden}
 .sit-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--border)}
 .sit-head h2{font-size:14px;font-weight:600}.sit-head .flag{margin:0}
@@ -192,6 +235,7 @@ button.ctag{font-family:var(--font)}
 </head>
 <body>
 <div class="tooltip" id="tooltip"></div>
+<div id="brief"></div>
 <div class="shell">
 
 <!-- ── SIDEBAR ── -->
@@ -240,6 +284,8 @@ button.ctag{font-family:var(--font)}
       <span class="view-badge" id="view-badge">Global</span>
       <span class="topbar-title" id="topbar-title">Portfolio overview — 20 FCV target countries</span>
     </div>
+    <button class="refresh-btn" onclick="printBrief(this)">Brief (PDF)</button>
+    <button class="refresh-btn" onclick="downloadCSV(this)">Data (CSV)</button>
     <button class="refresh-btn" id="refresh-btn" onclick="refreshData()">↻ Refresh data</button>
   </div>
 
@@ -314,6 +360,9 @@ button.ctag{font-family:var(--font)}
         <div class="mc-links"><a href="https://acleddata.com/" target="_blank" rel="noopener">↗ ACLED</a><a href="https://data.humdata.org/organization/acled" target="_blank" rel="noopener">↗ HDX</a></div>
       </div>
     </div>
+
+    <div id="global-trends"></div>
+    <div id="global-compare"></div>
 
     <!-- ReliefWeb feed -->
     <div class="feed-wrap">
@@ -393,6 +442,8 @@ button.ctag{font-family:var(--font)}
         <div class="mc-sub">Loading…</div>
       </div>
     </div>
+
+    <div id="country-trends"></div>
 
     <div class="feed-wrap">
       <div class="feed-head">
@@ -543,7 +594,7 @@ function fetchUNHCR(){
     try{
       const codes=COUNTRIES.map(c=>unhcrCode(c.wb)).join(',');
       const cols=['refugees','idps','returned_refugees','returned_idps'];
-      const url=`https://api.unhcr.org/population/v1/population/?limit=200&yearFrom=${UNHCR_SNAPSHOT.year}&yearTo=${THIS_YEAR}&coo=${codes}`+cols.map(c=>`&columns[]=${c}`).join('');
+      const url=`https://api.unhcr.org/population/v1/population/?limit=1000&yearFrom=${TREND_FROM}&yearTo=${THIS_YEAR}&coo=${codes}`+cols.map(c=>`&columns[]=${c}`).join('');
       const d=await getJSON(url,12000);
       const years={};
       (d.items||[]).forEach(i=>{
@@ -552,7 +603,7 @@ function fetchUNHCR(){
       });
       const year=Object.keys(years).map(Number).sort((a,b)=>b-a).find(y=>COUNTRIES.every(c=>years[y][c.wb]));
       if(!year)throw new Error('Incomplete country coverage');
-      return{ok:true,year,rows:years[year],how:'live'};
+      return{ok:true,year,rows:years[year],years,how:'live'};
     }catch(e){
       return{ok:true,year:UNHCR_SNAPSHOT.year,rows:UNHCR_SNAPSHOT.rows,how:`saved copy, retrieved ${UNHCR_SNAPSHOT.retrieved}`};
     }
@@ -1107,7 +1158,7 @@ function renderSummary(){
   const s=SUMMARIES[currentCountry?currentCountry.wb:'GLOBAL'],t=SUM_UI[sumLang];
   if(!s){box.innerHTML='';return}
   const stale=(Date.now()-Date.parse(SUMMARY_DATE))/864e5>60;
-  const who=currentCountry?currentCountry.name:(sumLang==='ko'?'20개국 포트폴리오':'20-country portfolio');
+  const who=currentCountry?(sumLang==='ko'?KO_NAME[currentCountry.wb]:currentCountry.name):(sumLang==='ko'?'20개국 포트폴리오':'20-country portfolio');
   box.innerHTML=`<section class="sit" lang="${sumLang}">
     <div class="sit-head"><h2>${t.title} — ${who}</h2>
       ${stale?`<span class="flag">${t.old}</span>`:''}${s.limited?`<span class="flag">${t.limited}</span>`:''}
@@ -1116,6 +1167,227 @@ function renderSummary(){
     <div class="sit-foot"><p>${t.src}: ${s.src.map(([l,u])=>`<a href="${esc(encodeURI(decodeURI(u)))}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}</p><p>${t.note(SUMMARY_DATE)}</p></div></section>`;
 }
 function setSumLang(l){sumLang=l;try{localStorage.setItem('sumLang',l)}catch(e){}renderSummary()}
+
+/* ══ TRENDS, COMPARISON, CSV, BRIEF ══ */
+const TREND_FROM=2015;
+const KO_NAME={KEN:'케냐',GIN:'기니',SOM:'소말리아',SSD:'남수단',STP:'상투메프린시페',BDI:'부룬디',CAF:'중앙아프리카공화국',MLI:'말리',ZWE:'짐바브웨',COM:'코모로',LBN:'레바논',JOR:'요르단',YEM:'예멘',IRN:'이란',SYR:'시리아',PSE:'팔레스타인',ARM:'아르메니아',PNG:'파푸아뉴기니',TLS:'동티모르',SLB:'솔로몬제도'};
+/* One list drives the charts, the table, the CSV and the brief. u = UNHCR column, wb = World Bank code */
+const MEASURES=[
+  {id:'refugees',u:0,en:'Refugees (by origin)',ko:'난민 (출신국 기준)',unit:'people',trend:1,table:1,brief:1,chart:1},
+  {id:'idps',u:1,en:'IDPs',ko:'국내실향민',unit:'people',trend:1,table:1,brief:1,chart:1},
+  {id:'population',wb:'SP.POP.TOTL',en:'Population',ko:'인구',unit:'people',table:1,brief:1},
+  {id:'water',wb:'SH.H2O.BASW.ZS',en:'Basic drinking water',ko:'기초 식수 이용률',unit:'% of population',trend:1,table:1,brief:1,chart:1},
+  {id:'sanitation',wb:'SH.STA.BASS.ZS',en:'Basic sanitation',ko:'기초 위생시설 이용률',unit:'% of population',trend:1,table:1,brief:1},
+  {id:'electricity',wb:'EG.ELC.ACCS.ZS',en:'Electricity access',ko:'전력 접근률',unit:'% of population',trend:1,table:1,brief:1},
+  {id:'gdp_pc',wb:'NY.GDP.PCAP.CD',en:'GDP per capita',ko:'1인당 GDP',unit:'current US$',trend:1,table:1,brief:1},
+  {id:'hospital_beds',wb:'SH.MED.BEDS.ZS',en:'Hospital beds per 1,000',ko:'인구 1천 명당 병상',unit:'per 1,000 people',brief:1},
+  {id:'primary_enrolment',wb:'SE.PRM.ENRR',en:'Primary enrolment (gross)',ko:'초등 총취학률',unit:'% gross',brief:1},
+  {id:'gov_effectiveness',wb:'GOV_WGI_GE_EST',en:'Government effectiveness',ko:'정부 효과성',unit:'score, about -2.5 to +2.5',trend:1,table:1,brief:1},
+  {id:'political_stability',wb:'GOV_WGI_PV_EST',en:'Political stability',ko:'정치적 안정성',unit:'score, about -2.5 to +2.5',trend:1,table:1,brief:1,chart:1},
+  {id:'corruption_control',wb:'GOV_WGI_CC_EST',en:'Control of corruption',ko:'부패 통제',unit:'score, about -2.5 to +2.5',brief:1},
+  {id:'rule_of_law',wb:'GOV_WGI_RL_EST',en:'Rule of law',ko:'법치',unit:'score, about -2.5 to +2.5',brief:1}
+];
+const fmtM=(m,v)=>m.wb?fmtWB(m.wb,v):fmt(v);
+/* a UNHCR IDP figure of 0 means "no figure", see unhcrFigures() */
+const cleanU=(col,v)=>isNum(v)&&!(col===1&&v===0)?v:null;
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+
+function fetchWBSeries(code){
+  return cached('wbs:'+code,async()=>{
+    try{
+      const d=await getJSON(`https://api.worldbank.org/v2/country/${COUNTRIES.map(c=>c.wb).join(';')}/indicator/${code}?format=json&date=${TREND_FROM}:${THIS_YEAR}&per_page=1000`);
+      if(!Array.isArray(d)||!Array.isArray(d[1]))throw new Error('Unexpected response');
+      const rows={};
+      d[1].forEach(i=>{if(isNum(i.value))(rows[i.countryiso3code]=rows[i.countryiso3code]||{})[+i.date]=i.value});
+      return{ok:true,rows};
+    }catch(e){return{ok:false}}
+  });
+}
+/* → {ok, rows:{ISO3:{year:value}}}; UNHCR stops at the last year with all 20 countries */
+async function series(m){
+  if(m.wb)return fetchWBSeries(m.wb);
+  const u=await fetchUNHCR();
+  if(!u.years)return{ok:false};
+  const rows={};
+  Object.keys(u.years).map(Number).filter(y=>y<=u.year).forEach(y=>COUNTRIES.forEach(c=>{
+    const v=cleanU(m.u,u.years[y][c.wb]?.[m.u]);if(v!=null)(rows[c.wb]=rows[c.wb]||{})[y]=v;
+  }));
+  return{ok:true,rows};
+}
+/* → {ok, rows:{ISO3:{value,year}}} */
+async function latest(m){
+  if(m.wb)return fetchWB(m.wb);
+  const u=await fetchUNHCR(),rows={};
+  COUNTRIES.forEach(c=>{const v=cleanU(m.u,u.rows[c.wb]?.[m.u]);if(v!=null)rows[c.wb]={value:v,year:u.year}});
+  return{ok:true,rows};
+}
+/* one line per measure: a country, or the portfolio (sum for people, median otherwise) */
+function trendPoints(m,s,country){
+  if(country)return Object.entries(s.rows[country.wb]||{}).map(([y,v])=>({y:+y,v})).sort((a,b)=>a.y-b.y);
+  const by={};
+  Object.values(s.rows).forEach(r=>Object.entries(r).forEach(([y,v])=>(by[y]=by[y]||[]).push(v)));
+  const sum=!m.wb;
+  return Object.entries(by).filter(([,a])=>m.u===1||a.length>=18).map(([y,a])=>({y:+y,v:sum?a.reduce((p,q)=>p+q,0):median(a),n:a.length})).sort((a,b)=>a.y-b.y);
+}
+const trendBasis=(m,c)=>c?'':!m.wb?'Total of reporting countries':'Median of 18 or more countries';
+
+/* small line chart; its data is also in the table below the charts and in the CSV */
+// published scores can fall outside the nominal -2.5 to +2.5 range
+const wgiDomain=pts=>[Math.min(-2.5,d3.min(pts,p=>p.v)),Math.max(2.5,d3.max(pts,p=>p.v))];
+function lineChart(m,pts,label){
+  const W=280,H=128,L=40,R=10,T=10,B=20,wgi=WGI.includes(m.wb),pct=/^%/.test(m.unit);
+  const x=d3.scaleLinear([TREND_FROM,Math.max(THIS_YEAR-1,pts[pts.length-1].y)],[L,W-R]);
+  const y=d3.scaleLinear(wgi?wgiDomain(pts):pct?[0,Math.max(100,d3.max(pts,p=>p.v))]:[0,d3.max(pts,p=>p.v)*1.05||1],[H-B,T]);
+  const ticks=wgi?[-2.5,0,2.5]:pct?[0,50,100]:y.ticks(3);
+  const tf=v=>wgi?String(v):pct?v+'%':d3.format('~s')(v).replace('G','B');
+  // a missing year breaks the line instead of being drawn across
+  let d='';pts.forEach((p,i)=>{d+=(i&&p.y===pts[i-1].y+1?'L':'M')+x(p.y).toFixed(1)+','+y(p.v).toFixed(1)});
+  const lone=pts.filter((p,i)=>(i===0||pts[i-1].y!==p.y-1)&&(i===pts.length-1||pts[i+1].y!==p.y+1));
+  const e=pts[pts.length-1],[x0,x1]=x.domain();
+  return`<svg class="tr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}: ${pts.map(p=>p.y+' '+fmtM(m,p.v)).join(', ')}" data-m="${m.id}">
+    ${ticks.map(t=>`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" class="tr-grid${t===0?' z':''}"/><text x="${L-5}" y="${y(t)+3}" text-anchor="end">${tf(t)}</text>`).join('')}
+    <text x="${L}" y="${H-5}">${x0}</text><text x="${W-R}" y="${H-5}" text-anchor="end">${x1}</text>
+    <path d="${d}" class="tr-line"/>${lone.map(p=>`<circle cx="${x(p.y)}" cy="${y(p.v)}" r="2" class="tr-dot"/>`).join('')}
+    <circle cx="${x(e.y)}" cy="${y(e.v)}" r="4" class="tr-dot"/>
+    <g class="tr-hover" style="display:none"><line y1="${T}" y2="${H-B}" class="tr-cross"/><circle r="4.5" class="tr-dot"/></g></svg>`;
+}
+function wireChart(svg,m,pts){
+  const tip=byId('tooltip'),g=svg.querySelector('.tr-hover');
+  const xs=d3.scaleLinear([TREND_FROM,Math.max(THIS_YEAR-1,pts[pts.length-1].y)],[40,270]);
+  const wgi=WGI.includes(m.wb),pct=/^%/.test(m.unit),mx=d3.max(pts,p=>p.v);
+  const ys=d3.scaleLinear(wgi?wgiDomain(pts):pct?[0,Math.max(100,mx)]:[0,mx*1.05||1],[108,10]);
+  svg.addEventListener('pointermove',ev=>{
+    const r=svg.getBoundingClientRect(),yr=xs.invert((ev.clientX-r.left)/r.width*280);
+    const p=pts.reduce((a,b)=>Math.abs(b.y-yr)<Math.abs(a.y-yr)?b:a);
+    g.style.display='';g.querySelector('line').setAttribute('x1',xs(p.y));g.querySelector('line').setAttribute('x2',xs(p.y));
+    g.querySelector('circle').setAttribute('cx',xs(p.y));g.querySelector('circle').setAttribute('cy',ys(p.v));
+    tip.innerHTML=`<strong>${esc(fmtM(m,p.v))}</strong><br>${p.y}${p.n?` · ${p.n} countries`:''}`;
+    tip.style.opacity='1';tip.style.left=Math.min(ev.clientX+12,innerWidth-150)+'px';tip.style.top=(ev.clientY-44)+'px';
+  });
+  svg.addEventListener('pointerleave',()=>{g.style.display='none';tip.style.opacity='0'});
+}
+
+async function fillTrends(country,live){
+  const box=byId(country?'country-trends':'global-trends');
+  if(box.dataset.key!==(country?.wb||'all')){box.innerHTML='<section class="panel"><div class="panel-head"><h2>Trends</h2></div><div class="feed-msg">Loading trends…</div></section>'}
+  const ms=MEASURES.filter(m=>m.trend),ss=await Promise.all(ms.map(series));
+  if(!live())return;
+  box.dataset.key=country?.wb||'all';
+  const data=ms.map((m,i)=>({m,ok:ss[i].ok,pts:ss[i].ok?trendPoints(m,ss[i],country):[]}));
+  const years=[...new Set(data.flatMap(d=>d.pts.map(p=>p.y)))].sort((a,b)=>b-a);
+  box.innerHTML=`<section class="panel"><div class="panel-head"><h2>Trends since ${TREND_FROM} — ${esc(country?country.name:'20-country portfolio')}</h2></div>
+    <div class="tr-grid-box">${data.map(({m,ok,pts})=>{
+      const a=pts[0],z=pts[pts.length-1];
+      return`<figure class="tr"><figcaption><strong>${m.en}</strong><span>${m.unit}${country?'':' · '+trendBasis(m,country)}</span></figcaption>
+      ${pts.length>1?lineChart(m,pts,m.en)+`<p>${a.y}: ${fmtM(m,a.v)} → <strong>${z.y}: ${fmtM(m,z.v)}</strong></p>`
+        :`<div class="tr-none">${!ok?'Source unavailable':pts.length?`Only one year reported: ${fmtM(m,z.v)} (${z.y})`:country?'Not reported':'Fewer than 18 countries reported in each year'}</div>`}</figure>`}).join('')}</div>
+    <details class="tr-table"><summary>Show these figures as a table</summary><div class="scroll"><table class="dt"><thead><tr><th scope="col">Year</th>${data.map(d=>`<th scope="col">${d.m.en}</th>`).join('')}</tr></thead>
+      <tbody>${years.map(y=>`<tr><th scope="row">${y}</th>${data.map(d=>{const p=d.pts.find(q=>q.y===y);return`<td>${p?fmtM(d.m,p.v):'–'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></details>
+    <p class="panel-note">Sources: UNHCR (displacement), World Bank (all others). Gaps mean no figure for that year. ${country?'':'The IDP total can move because the number of reporting countries changes. '}Governance scores are perception-based; small changes may not be meaningful.</p></section>`;
+  data.forEach(({m,pts})=>{const s=box.querySelector(`svg[data-m="${m.id}"]`);if(s)wireChart(s,m,pts)});
+}
+
+let sortBy='refugees',sortDir=-1;
+async function fillCompare(live){
+  const box=byId('global-compare');
+  const ms=MEASURES.filter(m=>m.table),ls=await Promise.all(ms.map(latest));
+  if(!live())return;
+  const val=(i,c)=>ls[i].ok?ls[i].rows[c.wb]:null;
+  const draw=()=>{
+    const k=ms.findIndex(m=>m.id===sortBy);
+    const list=[...COUNTRIES].sort((a,b)=>{
+      if(k<0)return a.name.localeCompare(b.name)*sortDir;
+      const p=val(k,a)?.value,q=val(k,b)?.value;
+      return p==null&&q==null?0:p==null?1:q==null?-1:(p-q)*sortDir;
+    });
+    const th=(id,l,u)=>`<th scope="col" aria-sort="${sortBy===id?(sortDir>0?'ascending':'descending'):'none'}"><button type="button" data-s="${id}">${l}<span aria-hidden="true">${sortBy===id?(sortDir>0?' ▲':' ▼'):''}</span>${u?`<small>${u}</small>`:''}</button></th>`;
+    const span=ms.map((m,i)=>{const ys=ls[i].ok?Object.values(ls[i].rows).map(r=>r.year):[];return ys.length?yearSpan(ys):'unavailable'});
+    box.innerHTML=`<section class="panel"><div class="panel-head"><h2>Compare the 20 countries</h2><span class="map-hint">Select a heading to sort, a country to open it</span></div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Country comparison table"><table class="dt cmp"><thead><tr>${th('name','Country','')}${ms.map((m,i)=>th(m.id,m.en,span[i])).join('')}</tr></thead>
+      <tbody>${list.map(c=>`<tr><th scope="row"><button type="button" data-c="${c.wb}">${c.name}</button></th>${ms.map((m,i)=>{const r=val(i,c);return`<td>${r?fmtM(m,r.value)+(span[i].includes('–')?`<small>${r.year}</small>`:''):'<span class="nr">not reported</span>'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="panel-note">Sources: UNHCR and World Bank, latest value for each country. Years are under each heading, or under the value where countries differ. Refugee figures exclude Palestine refugees under UNRWA’s mandate.</p></section>`;
+    box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{
+      const id=b.dataset.s;if(sortBy===id)sortDir*=-1;else{sortBy=id;sortDir=id==='name'?1:-1}
+      const sl=box.querySelector('.scroll').scrollLeft;draw();box.querySelector('.scroll').scrollLeft=sl;box.querySelector(`[data-s="${id}"]`).focus({preventScroll:true});
+    });
+    box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{showCountry(COUNTRIES.find(c=>c.wb===b.dataset.c));scrollTo(0,0)});
+  };
+  draw();
+}
+
+async function withButton(btn,label,fn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent=label;
+  try{await fn()}catch(e){console.error(e);alert('This could not be prepared. Please refresh the data and try again.')}
+  finally{btn.disabled=false;btn.textContent=old}
+}
+
+/* CSV: one row per country, indicator and year */
+async function buildCSV(country){
+  const list=country?[country]:COUNTRIES;
+  const [ls,ss,u]=await Promise.all([Promise.all(MEASURES.map(latest)),Promise.all(MEASURES.map(series)),fetchUNHCR()]);
+  const q=v=>/[",\n]/.test(v=String(v??''))?`"${v.replace(/"/g,'""')}"`:v;
+  const out=[['country','iso3','indicator','unit','year','value','latest','status','source','source_code','retrieved']];
+  list.forEach(c=>MEASURES.forEach((m,i)=>{
+    const L=ls[i].ok?ls[i].rows[c.wb]:null,pts={...(ss[i].ok?ss[i].rows[c.wb]:{})};
+    if(L)pts[L.year]=L.value;
+    const snap=!m.wb&&u.how!=='live';
+    const base=y=>[c.name,c.wb,m.en,m.unit,y];
+    const tail=[m.wb?'World Bank':'UNHCR',m.wb||['refugees','idps'][m.u]+' (by country of origin)',snap?UNHCR_SNAPSHOT.retrieved:today()];
+    if(!Object.keys(pts).length)out.push([...base(''),'','',ls[i].ok?'not reported':'source unavailable',...tail]);
+    else Object.keys(pts).map(Number).sort((a,b)=>a-b).forEach(y=>out.push([...base(y),pts[y],y===L?.year?'yes':'no','ok',...tail]));
+  }));
+  return'\ufeff'+out.map(r=>r.map(q).join(',')).join('\r\n');   // BOM so Excel reads accents
+}
+function downloadCSV(btn){
+  const c=currentCountry;
+  return withButton(btn,'Preparing…',async()=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([await buildCSV(c)],{type:'text/csv;charset=utf-8'}));
+    a.download=`FCV_${c?c.wb:'20-countries'}_${today()}.csv`;
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  });
+}
+
+/* Brief: fills a print-only page, then opens the browser's print window (choose "Save as PDF") */
+const BR={
+ en:{t:'Country brief',tg:'Portfolio brief',k:'Key figures',ind:'Indicator',val:'Value',yr:'Year',s:'Source',tr:'Trends since '+TREND_FROM,rep:'Latest reports (ReliefWeb)',nr:'not reported',un:'unavailable',made:'Prepared',
+   note:'Figures come from third-party public sources and are not verified by KOICA. Missing data does not mean absence of need. The situation summary was written with AI assistance; check the sources before citing.',tot:'total',med:'median',of:'countries'},
+ ko:{t:'국가 브리프',tg:'포트폴리오 브리프',k:'주요 지표',ind:'지표',val:'값',yr:'기준연도',s:'출처',tr:TREND_FROM+'년 이후 추세',rep:'최근 보고서 (ReliefWeb)',nr:'미보고',un:'이용 불가',made:'작성일',
+   note:'수치는 제3자 공개 자료이며 KOICA가 검증한 것이 아닙니다. 자료가 없다고 해서 수요가 없다는 뜻은 아닙니다. 상황 요약은 AI의 도움을 받아 작성했으므로 인용 전에 출처를 확인하세요.',tot:'합계',med:'중앙값',of:'개국'}};
+async function buildBrief(c){
+  const t=BR[sumLang],ko=sumLang==='ko',s=SUMMARIES[c?c.wb:'GLOBAL'],su=SUM_UI[sumLang];
+  const ms=MEASURES.filter(m=>m.brief),ch=MEASURES.filter(m=>m.chart);
+  const [ls,ss,rw]=await Promise.all([Promise.all(ms.map(latest)),Promise.all(ch.map(series)),gasGet({source:'reliefweb',rw:c?c.rw:''})]);
+  const rows=ms.map((m,i)=>{
+    const src=m.wb?'World Bank':'UNHCR';
+    if(!ls[i].ok)return[m[sumLang],t.un,'',src];
+    if(c){const r=ls[i].rows[c.wb];return[m[sumLang],r?fmtM(m,r.value):t.nr,r?r.year:'',src]}
+    const rs=Object.values(ls[i].rows);if(!rs.length)return[m[sumLang],t.un,'',src];
+    const sum=m.unit==='people',v=rs.map(r=>r.value),n=ko?`${rs.length}${t.of}`:`${rs.length} ${t.of}`;
+    return[m[sumLang],`${fmtM(m,sum?v.reduce((a,b)=>a+b,0):median(v))} (${sum?t.tot:t.med}, ${n})`,yearSpan(rs.map(r=>r.year)),src];
+  });
+  const name=c?(ko?KO_NAME[c.wb]:c.name):(ko?'20개국 포트폴리오':'20-country portfolio');
+  const items=rw.ok&&Array.isArray(rw.data.items)?rw.data.items.slice(0,5):[];
+  byId('brief').lang=sumLang;
+  byId('brief').innerHTML=`<header><p>KOICA FCV Program · ${c?t.t:t.tg}</p><h1>${name}</h1><p>${t.made} ${today()}</p></header>
+    <section class="b-sum"><div><h2>${su.now}</h2><p>${esc(s.now[sumLang])}</p></div><div><h2>${su.year}</h2><p>${esc(s.year[sumLang])}</p></div></section>
+    <section><h2>${t.k}</h2><table><thead><tr>${[t.ind,t.val,t.yr,t.s].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></section>
+    <section class="b-tr"><h2>${t.tr}</h2><div>${ch.map((m,i)=>{const p=ss[i].ok?trendPoints(m,ss[i],c):[];return`<figure><figcaption>${m[sumLang]}</figcaption>${p.length>1?lineChart(m,p,m.en):`<p>${ss[i].ok?t.nr:t.un}</p>`}</figure>`}).join('')}</div></section>
+    ${items.length?`<section><h2>${t.rep}</h2><ul>${items.map(i=>`<li><a href="${safeUrl(i.url)}">${esc(i.title)}</a></li>`).join('')}</ul></section>`:''}
+    <footer><p>${su.src}: ${s.src.map(([l,u])=>`<a href="${esc(encodeURI(decodeURI(u)))}">${esc(l)}</a>`).join(' · ')} (${SUMMARY_DATE})</p><p>${t.note}</p></footer>`;
+  return name;
+}
+function printBrief(btn){
+  const c=currentCountry;
+  return withButton(btn,'Preparing…',async()=>{
+    await buildBrief(c);
+    const old=document.title;document.title=`FCV_brief_${c?c.wb:'portfolio'}_${today()}`;
+    document.body.classList.add('briefing');
+    const done=()=>{document.body.classList.remove('briefing');document.title=old};
+    addEventListener('afterprint',done,{once:true});
+    window.print();
+  });
+}
 
 /* ══ LOAD A VIEW (country=null → portfolio) ══ */
 async function loadView(country){
@@ -1154,7 +1426,9 @@ async function loadView(country){
     fillUNHCR(country,P,live),
     fillPopulation(country,P,live),
     fillReliefWeb(country,P,feed,summary,live),
-    fillIndicators(country,box,live)
+    fillIndicators(country,box,live),
+    fillTrends(country,live),
+    country?null:fillCompare(live)
   ]);
 }
 
@@ -1177,9 +1451,12 @@ async function fillUNHCR(country,P,live){
   const f=unhcrFigures(u,country),src=`UNHCR ${u.year} · ${u.how}`;
   let refSub=country?src:`${N} countries of origin · ${src}`;
   if(country?.wb==='PSE')refSub+=' · excludes refugees under UNRWA’s mandate';
-  setMC(P+'-refugees',{val:fmt(f.refugees),sub:refSub});
-  if(country&&!f.idps)setMC(P+'-idps',{val:'Not reported',sub:`No IDP figure in UNHCR ${u.year}; check IOM DTM / IDMC`,state:1});
-  else setMC(P+'-idps',{val:fmt(f.idps),sub:country?src:`Reported in ${f.idpCountries} of ${N} countries · ${src}`});
+  // newer figures exist for some countries only: shown as an extra, never as the headline
+  const ny=country&&u.years?Object.keys(u.years).map(Number).filter(y=>y>u.year&&u.years[y][country.wb]).sort((a,b)=>b-a)[0]:null;
+  const extra=i=>{const v=ny?u.years[ny][country.wb][i]:null;return isNum(v)&&v>0?` · ${ny} partial-year figure: ${fmt(v)}`:''};
+  setMC(P+'-refugees',{val:fmt(f.refugees),sub:refSub+extra(0)});
+  if(country&&!f.idps)setMC(P+'-idps',{val:'Not reported',sub:`No IDP figure in UNHCR ${u.year}; check IOM DTM / IDMC`+extra(1),state:1});
+  else setMC(P+'-idps',{val:fmt(f.idps),sub:country?src+extra(1):`Reported in ${f.idpCountries} of ${N} countries · ${src}`});
 }
 
 async function fillPopulation(country,P,live){
