@@ -1,0 +1,26 @@
+name: Daily data archive
+on:
+  schedule:
+    - cron: '17 9 * * *'   # every day, 09:17 UTC
+  workflow_dispatch:        # adds a "Run workflow" button
+permissions:
+  contents: write
+concurrency: daily-archive
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect, compare and check
+        run: node snapshot.mjs
+      - name: Save to the repository
+        run: |
+          git config user.name "data-archive"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -m "Data archive $(date -u +%F)"
+          git pull --rebase
+          git push
+      - name: Report sources that did not answer
+        run: node snapshot.mjs --verify
