@@ -1,0 +1,385 @@
+{
+ "lastRun": "2026-12-28T20:43:35.674Z",
+ "firstDay": "2026-12-28",
+ "days": 1,
+ "values": 2597,
+ "failed": [],
+ "changes": {
+  "added": 0,
+  "revised": 0,
+  "removed": 0,
+  "recent": []
+ },
+ "flags": [
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "PSE",
+   "id": "refugees",
+   "year": 2023,
+   "current": false,
+   "en": "Refugees (by origin): large change, 104,307 in 2022 to 41,077 in 2023",
+   "ko": "난민 (출신국 기준): 급격한 변화, 2022년 104,307 → 2023년 41,077"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "BDI",
+   "id": "idps",
+   "year": 2016,
+   "current": false,
+   "en": "IDPs: large change, 25,000 in 2015 to 141,221 in 2016",
+   "ko": "국내실향민: 급격한 변화, 2015년 25,000 → 2016년 141,221"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "BDI",
+   "id": "idps",
+   "year": 2017,
+   "current": false,
+   "en": "IDPs: large change, 141,221 in 2016 to 57,258 in 2017",
+   "ko": "국내실향민: 급격한 변화, 2016년 141,221 → 2017년 57,258"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "BDI",
+   "id": "idps",
+   "year": 2022,
+   "current": false,
+   "en": "IDPs: large change, 19,176 in 2021 to 8,495 in 2022",
+   "ko": "국내실향민: 급격한 변화, 2021년 19,176 → 2022년 8,495"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "MLI",
+   "id": "idps",
+   "year": 2018,
+   "current": false,
+   "en": "IDPs: large change, 38,172 in 2017 to 120,298 in 2018",
+   "ko": "국내실향민: 급격한 변화, 2017년 38,172 → 2018년 120,298"
+  },
+  {
+   "rule": "zero",
+   "level": "review",
+   "iso": "ZWE",
+   "id": "idps",
+   "year": 2020,
+   "current": false,
+   "en": "IDPs: 270,000 in 2019, then 0 in 2020; treated as not reported",
+   "ko": "국내실향민: 2019년 270,000 → 2020년 0; 미보고로 처리함"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "PNG",
+   "id": "idps",
+   "year": 2022,
+   "current": false,
+   "en": "IDPs: large change, 24,000 in 2021 to 90,634 in 2022",
+   "ko": "국내실향민: 급격한 변화, 2021년 24,000 → 2022년 90,634"
+  },
+  {
+   "rule": "zero",
+   "level": "review",
+   "iso": "SLB",
+   "id": "idps",
+   "year": 2025,
+   "current": true,
+   "en": "IDPs: 11 in 2024, then 0 in 2025; treated as not reported",
+   "ko": "국내실향민: 2024년 11 → 2025년 0; 미보고로 처리함"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "MLI",
+   "id": "electricity",
+   "year": 2018,
+   "current": false,
+   "en": "Electricity access: large change, 34.8 in 2017 to 50.9 in 2018",
+   "ko": "전력 접근률: 급격한 변화, 2017년 34.8 → 2018년 50.9"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "YEM",
+   "id": "electricity",
+   "year": 2018,
+   "current": false,
+   "en": "Electricity access: large change, 79.2 in 2017 to 62 in 2018",
+   "ko": "전력 접근률: 급격한 변화, 2017년 79.2 → 2018년 62"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "PNG",
+   "id": "electricity",
+   "year": 2024,
+   "current": true,
+   "en": "Electricity access: large change, 20.5 in 2023 to 43.3 in 2024",
+   "ko": "전력 접근률: 급격한 변화, 2023년 20.5 → 2024년 43.3"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "SSD",
+   "id": "gdp_pc",
+   "year": 2015,
+   "current": true,
+   "en": "GDP per capita: latest value is from 2015",
+   "ko": "1인당 GDP: 최신 값이 2015년 자료임"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "ZWE",
+   "id": "gdp_pc",
+   "year": 2017,
+   "current": false,
+   "en": "GDP per capita: large change, 1,408 in 2016 to 3,445 in 2017",
+   "ko": "1인당 GDP: 급격한 변화, 2016년 1,408 → 2017년 3,445"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "ZWE",
+   "id": "gdp_pc",
+   "year": 2018,
+   "current": false,
+   "en": "GDP per capita: large change, 3,445 in 2017 to 2,271 in 2018",
+   "ko": "1인당 GDP: 급격한 변화, 2017년 3,445 → 2018년 2,271"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "LBN",
+   "id": "gdp_pc",
+   "year": 2020,
+   "current": false,
+   "en": "GDP per capita: large change, 9,199 in 2019 to 4,195 in 2020",
+   "ko": "1인당 GDP: 급격한 변화, 2019년 9,199 → 2020년 4,195"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "YEM",
+   "id": "gdp_pc",
+   "year": 2018,
+   "current": true,
+   "en": "GDP per capita: latest value is from 2018",
+   "ko": "1인당 GDP: 최신 값이 2018년 자료임"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "SYR",
+   "id": "gdp_pc",
+   "year": 2020,
+   "current": false,
+   "en": "GDP per capita: large change, 1,137 in 2019 to 593.91 in 2020",
+   "ko": "1인당 GDP: 급격한 변화, 2019년 1,137 → 2020년 593.91"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "SYR",
+   "id": "gdp_pc",
+   "year": 2022,
+   "current": true,
+   "en": "GDP per capita: large change, 688.57 in 2021 to 1,057 in 2022",
+   "ko": "1인당 GDP: 급격한 변화, 2021년 688.57 → 2022년 1,057"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "TLS",
+   "id": "gdp_pc",
+   "year": 2021,
+   "current": false,
+   "en": "GDP per capita: large change, 1,631 in 2020 to 2,688 in 2021",
+   "ko": "1인당 GDP: 급격한 변화, 2020년 1,631 → 2021년 2,688"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "TLS",
+   "id": "gdp_pc",
+   "year": 2023,
+   "current": false,
+   "en": "GDP per capita: large change, 2,350 in 2022 to 1,511 in 2023",
+   "ko": "1인당 GDP: 급격한 변화, 2022년 2,350 → 2023년 1,511"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "KEN",
+   "id": "hospital_beds",
+   "year": 2019,
+   "current": true,
+   "en": "Hospital beds per 1,000: latest value is from 2019",
+   "ko": "인구 1천 명당 병상: 최신 값이 2019년 자료임"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "GIN",
+   "id": "hospital_beds",
+   "year": 2011,
+   "current": true,
+   "en": "Hospital beds per 1,000: latest value is from 2011",
+   "ko": "인구 1천 명당 병상: 최신 값이 2011년 자료임"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "SOM",
+   "id": "hospital_beds",
+   "year": 2019,
+   "current": true,
+   "en": "Hospital beds per 1,000: latest value is from 2019",
+   "ko": "인구 1천 명당 병상: 최신 값이 2019년 자료임"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "STP",
+   "id": "hospital_beds",
+   "year": 2019,
+   "current": true,
+   "en": "Hospital beds per 1,000: latest value is from 2019",
+   "ko": "인구 1천 명당 병상: 최신 값이 2019년 자료임"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "BDI",
+   "id": "hospital_beds",
+   "year": 2014,
+   "current": true,
+   "en": "Hospital beds per 1,000: latest value is from 2014",
+   "ko": "인구 1천 명당 병상: 최신 값이 2014년 자료임"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "CAF",
+   "id": "hospital_beds",
+   "year": 2011,
+   "current": true,
+   "en": "Hospital beds per 1,000: latest value is from 2011",
+   "ko": "인구 1천 명당 병상: 최신 값이 2011년 자료임"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "MLI",
+   "id": "hospital_beds",
+   "year": 2018,
+   "current": true,
+   "en": "Hospital beds per 1,000: latest value is from 2018",
+   "ko": "인구 1천 명당 병상: 최신 값이 2018년 자료임"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "ZWE",
+   "id": "hospital_beds",
+   "year": 2014,
+   "current": true,
+   "en": "Hospital beds per 1,000: latest value is from 2014",
+   "ko": "인구 1천 명당 병상: 최신 값이 2014년 자료임"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "COM",
+   "id": "hospital_beds",
+   "year": 2010,
+   "current": true,
+   "en": "Hospital beds per 1,000: latest value is from 2010",
+   "ko": "인구 1천 명당 병상: 최신 값이 2010년 자료임"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "IRN",
+   "id": "hospital_beds",
+   "year": 2019,
+   "current": true,
+   "en": "Hospital beds per 1,000: latest value is from 2019",
+   "ko": "인구 1천 명당 병상: 최신 값이 2019년 자료임"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "SLB",
+   "id": "hospital_beds",
+   "year": 1992,
+   "current": true,
+   "en": "Hospital beds per 1,000: latest value is from 1992",
+   "ko": "인구 1천 명당 병상: 최신 값이 1992년 자료임"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "KEN",
+   "id": "primary_enrolment",
+   "year": 2019,
+   "current": false,
+   "en": "Primary enrolment (gross): large change, 99.77 in 2018 to 77.51 in 2019",
+   "ko": "초등 총취학률: 급격한 변화, 2018년 99.77 → 2019년 77.51"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "CAF",
+   "id": "primary_enrolment",
+   "year": 2017,
+   "current": true,
+   "en": "Primary enrolment (gross): large change, 96.81 in 2016 to 118.48 in 2017",
+   "ko": "초등 총취학률: 급격한 변화, 2016년 96.81 → 2017년 118.48"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "CAF",
+   "id": "primary_enrolment",
+   "year": 2017,
+   "current": true,
+   "en": "Primary enrolment (gross): latest value is from 2017",
+   "ko": "초등 총취학률: 최신 값이 2017년 자료임"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "YEM",
+   "id": "primary_enrolment",
+   "year": 2016,
+   "current": true,
+   "en": "Primary enrolment (gross): latest value is from 2016",
+   "ko": "초등 총취학률: 최신 값이 2016년 자료임"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "PSE",
+   "id": "primary_enrolment",
+   "year": 2024,
+   "current": false,
+   "en": "Primary enrolment (gross): large change, 91.44 in 2023 to 53.77 in 2024",
+   "ko": "초등 총취학률: 급격한 변화, 2023년 91.44 → 2024년 53.77"
+  },
+  {
+   "rule": "jump",
+   "level": "review",
+   "iso": "PSE",
+   "id": "primary_enrolment",
+   "year": 2025,
+   "current": true,
+   "en": "Primary enrolment (gross): large change, 53.77 in 2024 to 71.85 in 2025",
+   "ko": "초등 총취학률: 급격한 변화, 2024년 53.77 → 2025년 71.85"
+  }
+ ]
+}
