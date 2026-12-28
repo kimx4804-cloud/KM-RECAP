@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FCV/KOICA Knowledge Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f6fa;--bg2:#fff;--bg3:#edf0f7;
+  --border:rgba(0,0,0,0.07);--border2:rgba(0,0,0,0.13);
+  --text:#18243a;--text2:#556070;--text3:#667385;
+  --accent:#1a6fd4;--accent-light:#e8f0fd;
+  --green:#1a7a38;--amber:#9a6500;--red:#c0392b;
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+  --r:8px;--rl:12px;
+}
+html{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+body{min-height:100vh}
+.shell{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sb-logo{padding:18px 16px 14px;border-bottom:1px solid var(--border)}
+.sb-logo-tag{font-size:10px;font-weight:500;letter-spacing:.1em;color:var(--accent);text-transform:uppercase;margin-bottom:3px}
+.sb-logo-title{font-size:12px;font-weight:500;color:var(--text);line-height:1.4}
+.sb-logo-sub{font-size:10px;color:var(--text3);margin-top:1px}
+.sb-sec{padding:12px 14px 6px}
+.sb-lbl{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);font-weight:500;margin-bottom:6px}
+.nav-btn{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--r);font-size:12px;color:var(--text2);cursor:pointer;transition:all .15s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left}
+.nav-btn:hover{background:rgba(26,111,212,.05);color:var(--text)}
+.nav-btn.active{background:var(--accent-light);color:var(--accent);font-weight:500;border:1px solid rgba(26,111,212,.2)}
+.nav-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.globe-icon{width:16px;height:16px;flex-shrink:0;color:var(--accent)}
+.sb-search{padding:6px 14px 10px}
+.sb-input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:6px 10px;font-family:var(--font);font-size:11px;color:var(--text);outline:none;transition:border .15s}
+.sb-input:focus{border-color:var(--accent)}
+.sb-input::placeholder{color:var(--text3)}
+.ctags{display:flex;flex-wrap:wrap;gap:3px;padding:2px 14px 12px}
+.ctag{font-size:10px;padding:2px 7px;border-radius:20px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);cursor:pointer;transition:all .15s;line-height:1.4}
+.ctag:hover{border-color:var(--accent);color:var(--accent)}
+.ctag.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.ctag-region{width:100%;font-size:9px;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin:5px 0 2px;padding:0 1px}
+.sb-footer{margin-top:auto;padding:12px 14px;border-top:1px solid var(--border);font-size:10px;color:var(--text3);line-height:1.5}
+
+/* ── TOPBAR ── */
+.topbar{padding:12px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg);position:sticky;top:0;z-index:10;gap:12px}
+.topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
+.view-badge{font-size:10px;padding:3px 10px;border-radius:20px;background:var(--accent-light);border:1px solid rgba(26,111,212,.2);color:var(--accent);font-weight:500;white-space:nowrap}
+.topbar-title{font-size:14px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.refresh-btn{display:flex;align-items:center;gap:5px;font-size:11px;padding:5px 11px;border:1px solid var(--border2);border-radius:var(--r);background:var(--bg2);color:var(--text2);cursor:pointer;transition:all .15s;white-space:nowrap;flex-shrink:0}
+.refresh-btn:hover{border-color:var(--accent);color:var(--accent)}
+.refresh-btn.spinning{color:var(--accent);border-color:var(--accent)}
+
+/* ── MAIN ── */
+.main{overflow-y:auto}
+.view{display:none;padding:20px 24px}
+.view.active{display:block}
+
+/* ── MAP ── */
+.map-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;margin-bottom:16px}
+.map-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.map-head-title{font-size:11px;font-weight:500;color:var(--text2);letter-spacing:.05em;text-transform:uppercase}
+.map-hint{font-size:10px;color:var(--text3)}
+.map-zoom{display:flex;gap:4px}
+.zoom-btn{padding:2px 8px;font-size:12px;border:1px solid var(--border2);background:var(--bg3);border-radius:6px;cursor:pointer;color:var(--text2);line-height:1.4}
+.zoom-btn:hover{border-color:var(--accent);color:var(--accent)}
+#world-map{width:100%;height:260px;display:block;overflow:hidden;cursor:grab}
+.map-legend{display:flex;gap:14px;padding:10px 16px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border)}
+.leg-item{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text2)}
+.leg-dot{width:8px;height:8px;border-radius:50%}
+
+/* ── METRIC GRID ── */
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+.mc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px 15px;position:relative;overflow:hidden;min-height:100px}
+.mc.loading::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(26,111,212,.05),transparent);animation:shimmer 1.4s infinite}
+@keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.mc-src{font-size:9px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.mc-label{font-size:11px;color:var(--text2);margin-bottom:8px;line-height:1.3}
+.mc-val{font-size:24px;font-weight:500;color:var(--text);font-family:var(--mono);line-height:1}
+.mc-sub{font-size:10px;color:var(--text3);margin-top:5px;line-height:1.4}
+.mc-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:6px;border-top:.5px solid var(--border)}
+.mc-links a{font-size:10px;color:var(--accent);text-decoration:none;opacity:.8}
+.mc-links a:hover{opacity:1}
+.mc-err{font-size:10px;color:var(--red);margin-top:5px}
+.mc-link{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:10px;padding:6px 10px;background:rgba(248,81,73,.07);border:1px solid rgba(248,81,73,.2);border-radius:var(--r);text-decoration:none;font-size:11px;font-weight:500;color:#c0392b;transition:all .15s}
+.mc-link:hover{background:rgba(248,81,73,.13)}
+
+/* ── FEED ── */
+.feed-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;margin-bottom:16px}
+.feed-head{padding:11px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.feed-head-title{font-size:11px;font-weight:500;color:var(--text2);letter-spacing:.05em;text-transform:uppercase}
+.feed-badge{font-size:9px;padding:2px 7px;border-radius:20px;background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.25);color:var(--green)}
+.feed-list{max-height:200px;overflow-y:auto}
+.feed-item{padding:9px 16px;border-bottom:1px solid var(--border);display:flex;gap:9px;align-items:flex-start}
+.feed-item:last-child{border-bottom:none}
+.feed-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);flex-shrink:0;margin-top:5px}
+.feed-title{font-size:11px;color:var(--text);line-height:1.4}
+.feed-title a{color:var(--accent);text-decoration:none}
+.feed-title a:hover{text-decoration:underline}
+.feed-meta{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:1px}
+.feed-msg{padding:20px 16px;font-size:11px;color:var(--text3);text-align:center}
+
+/* ── SECTION HEADER ── */
+.sec-head{display:flex;align-items:center;gap:8px;margin:20px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.sec-head-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sec-head-title{font-size:12px;font-weight:500;color:var(--text)}
+.sec-head-count{font-size:10px;color:var(--text3);font-family:var(--mono)}
+
+/* ── INDICATOR CARDS ── */
+.ind-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.ind-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:13px 14px}
+.ind-card:hover{border-color:var(--border2)}
+.ind-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ind-name{font-size:12px;font-weight:500;color:var(--text);line-height:1.3}
+
+
+
+.s-moderate{background:rgba(192,57,43,.08);color:var(--red);border:1px solid rgba(192,57,43,.2)}
+.src-row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px}
+.src-a{font-size:10px;padding:2px 7px;border-radius:var(--r);text-decoration:none;display:inline-flex;align-items:center;gap:2px;transition:all .15s;font-family:var(--mono)}
+.src-a.p{background:rgba(26,111,212,.07);border:1px solid rgba(26,111,212,.22);color:var(--accent)}
+.src-a.p:hover{background:rgba(26,111,212,.14)}
+.src-a.b{background:var(--bg3);border:1px solid var(--border);color:var(--text2)}
+.src-a.b:hover{border-color:var(--border2);color:var(--text)}
+.ind-note{font-size:10px;color:var(--text2);line-height:1.5;border-top:1px solid var(--border);padding-top:7px}
+
+/* ── HIERARCHY ── */
+.hier-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;margin-bottom:16px}
+.hier-head{padding:11px 16px;border-bottom:1px solid var(--border);font-size:11px;font-weight:500;color:var(--text2);letter-spacing:.05em;text-transform:uppercase}
+.hier-grid{display:grid;grid-template-columns:1fr 1fr}
+.hier-col{padding:13px 16px;border-right:1px solid var(--border)}
+.hier-col:last-child{border-right:none}
+.hier-num{font-size:9px;font-family:var(--mono);color:var(--text3);margin-bottom:2px}
+.hier-title{font-size:11px;font-weight:500;color:var(--text);margin-bottom:4px}
+.hier-desc{font-size:10px;color:var(--text2);margin-bottom:6px;line-height:1.4}
+.hier-tags{display:flex;flex-wrap:wrap;gap:3px}
+.hier-tag{font-size:9px;padding:2px 5px;border-radius:4px;background:var(--bg3);color:var(--text2);border:1px solid var(--border);font-family:var(--mono)}
+
+/* ── DISCLAIMER ── */
+.disc-wrap{border:1px solid rgba(154,101,0,.18);border-radius:var(--rl);overflow:hidden;margin-bottom:24px}
+.disc-head{background:rgba(154,101,0,.05);padding:10px 16px;border-bottom:1px solid rgba(154,101,0,.13);display:flex;align-items:center;gap:7px;font-size:11px;font-weight:500;color:#9a6500;letter-spacing:.04em;text-transform:uppercase}
+.disc-grid{padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.disc-item p:first-child{font-size:11px;font-weight:500;color:var(--text);margin-bottom:3px}
+.disc-item p:last-child{font-size:11px;color:var(--text2);line-height:1.6}
+.disc-footer{grid-column:1/-1;padding-top:10px;border-top:1px solid var(--border);font-size:10px;color:var(--text3);line-height:1.6}
+
+/* ── COUNTRY HERO ── */
+.country-hero{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:16px 18px;margin-bottom:16px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.country-hero-name{font-size:22px;font-weight:500;color:var(--text);margin-bottom:2px}
+.country-hero-region{font-size:11px;color:var(--text3)}
+.country-hero-links{display:flex;flex-wrap:wrap;gap:6px}
+.hero-link{font-size:11px;padding:5px 10px;border-radius:var(--r);border:1px solid var(--border2);background:var(--bg3);color:var(--text2);text-decoration:none;transition:all .15s;display:inline-flex;align-items:center;gap:4px}
+.hero-link:hover{border-color:var(--accent);color:var(--accent)}
+
+.hero-link.acled:hover{background:rgba(248,81,73,.13)}
+
+.ind-live{margin-bottom:8px;padding:7px 10px;background:var(--bg3);border-radius:var(--r);border-left:3px solid var(--accent)}
+.ind-live-val{font-size:18px;font-weight:500;color:var(--text);font-family:var(--mono);line-height:1.2}
+.ind-live-year{display:block;font-size:9px;color:var(--text3);margin-top:2px;font-family:var(--mono);font-weight:400}
+.ind-live-loading{font-size:10px;color:var(--text3);font-style:italic}
+.ind-live-na{font-size:10px;color:var(--text3)}
+.ind-ext-link{display:inline-flex;align-items:center;margin-bottom:8px;padding:3px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;font-size:10px;color:var(--text3);gap:5px}
+.ind-ext-link .ind-ext-src{color:var(--accent);text-decoration:none;font-size:10px}
+
+.tooltip{position:fixed;background:#fff;border:1px solid var(--border2);border-radius:var(--r);padding:7px 11px;font-size:11px;color:var(--text);pointer-events:none;z-index:200;opacity:0;transition:opacity .15s;max-width:180px;line-height:1.4;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+@media(max-width:800px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto}.ind-grid{grid-template-columns:1fr}.hier-grid,.disc-grid{grid-template-columns:1fr}}
+/* trends, comparison, brief */
+.topbar-left{margin-right:auto}.refresh-btn:disabled{opacity:.6;cursor:wait}
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);margin-bottom:16px;overflow:hidden}
+.panel-head{padding:11px 16px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between}
+.panel-head h2{font-size:14px;font-weight:600}
+.panel-note{padding:10px 16px;font-size:11px;color:var(--text2);border-top:1px solid var(--border)}
+.tr-grid-box{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px 22px;padding:14px 16px}
+.tr figcaption strong{display:block;font-size:13px;font-weight:600}.tr figcaption span{font-size:11px;color:var(--text2)}
+.tr p{font-size:12px;color:var(--text2)}.tr p strong{color:var(--text);font-weight:600}
+.tr-none{padding:26px 0;font-size:12px;color:var(--text2)}
+.tr-svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.tr-svg text{font:10px var(--font);fill:#556070}
+.tr-grid{stroke:#e3e8f0;stroke-width:1}.tr-grid.z{stroke:#b4becb}
+.tr-line{fill:none;stroke:#1a6fd4;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.tr-dot{fill:#1a6fd4;stroke:#fff;stroke-width:1.5}.tr-cross{stroke:#556070;stroke-width:1}
+.tr-table summary{padding:9px 16px;font-size:12px;color:var(--accent);cursor:pointer;border-top:1px solid var(--border)}
+.scroll{overflow-x:auto}.scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dt{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.dt th,.dt td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+.dt thead th{font-weight:600;color:var(--text2);vertical-align:bottom;white-space:normal;min-width:84px}
+.dt th:first-child{text-align:left;position:sticky;left:0;background:var(--bg2);z-index:1}
+.dt tbody th{font-weight:500}.dt small{display:block;font-size:10px;font-weight:400;color:var(--text2)}.dt .nr{font-size:11px;color:var(--text2)}
+.dt button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:inherit;cursor:pointer}
+.dt tbody th button{color:var(--accent)}.dt button:hover{text-decoration:underline}.dt button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#brief{display:none}
+.ck td:nth-child(2){text-align:left;white-space:normal;min-width:220px;color:var(--text2)}.ck thead th:nth-child(2){text-align:left}
+.ck-s{font-weight:600}.ck-s.ok{color:#1d6b3f}.ck-s.rev{color:#8a5300}.ck-s.bad{color:#b3261e}
+.ck-list{margin:0;padding:4px 16px 12px 32px;font-size:12px;line-height:1.7}.ck-list small{color:var(--text2)}
+.mk{display:inline-block;width:15px;height:15px;margin-right:5px;border-radius:50%;background:#fbe8c8;color:#7a4a00;font-size:11px;font-weight:700;line-height:15px;text-align:center;cursor:help}
+.panel-note a{color:var(--accent)}
+@page{size:A4;margin:13mm}
+@media print{
+ body.briefing .shell,body.briefing .tooltip{display:none}
+ body.briefing{background:#fff}
+ body.briefing #brief{display:block;font-size:9.5pt;line-height:1.45;color:#18243a}
+ #brief[lang=ko]{word-break:keep-all}
+ #brief header{border-bottom:2px solid #1a6fd4;padding-bottom:5pt;margin-bottom:8pt}
+ #brief h1{font-size:19pt;line-height:1.2}#brief h2{font-size:10.5pt;color:#1a5cb0;margin-bottom:3pt}
+ #brief section{margin-bottom:9pt}
+ .b-sum{display:grid;grid-template-columns:1fr 1fr;gap:14pt}
+ #brief table{border-collapse:collapse;width:100%}#brief th,#brief td{text-align:left;padding:2pt 5pt;border-bottom:.5pt solid #ccd3dd}
+ #brief tr,#brief figure,#brief li{break-inside:avoid}#brief h2{break-after:avoid}
+ .b-tr{break-inside:avoid}.b-tr>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8pt}.b-tr figcaption{font-weight:600;font-size:8.5pt}
+ #brief .tr-svg text{font-size:12px}
+ #brief .b-ck{margin-top:4pt;font-size:8.5pt}
+ #brief ul{padding-left:12pt}#brief a{color:#1a5cb0;text-decoration:none}
+ #brief footer{border-top:.5pt solid #ccd3dd;padding-top:5pt;font-size:8pt;color:#444}
+}
+@media(max-width:700px){.topbar{flex-wrap:wrap;padding:10px 14px;position:static}.topbar-left{width:100%}.view{padding:16px 14px}}
+.sit{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);margin-bottom:16px;overflow:hidden}
+.sit-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--border)}
+.sit-head h2{font-size:14px;font-weight:600}.sit-head .flag{margin:0}
+.sit-lang{margin-left:auto;display:flex;gap:4px}
+.sit-lang button{font:inherit;font-size:12px;padding:3px 10px;border:1px solid var(--border2);border-radius:var(--r);background:var(--bg2);color:var(--text2);cursor:pointer}
+.sit-lang button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.sit-lang button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sit-body{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:14px 16px}
+.sit-body h3{font-size:12px;font-weight:600;color:var(--accent);margin-bottom:4px}
+.sit-body p{font-size:14px;line-height:1.65}.sit[lang=ko] p{word-break:keep-all}
+.sit-foot{padding:10px 16px;border-top:1px solid var(--border);font-size:11px;color:var(--text2);line-height:1.6}
+.sit-foot a{color:var(--accent)}
+@media(max-width:1000px){.sit-body{grid-template-columns:1fr;gap:12px}}
+.mc-val.is-msg{font-size:15px;font-family:var(--font);color:var(--text2);line-height:1.4}
+.wb-detail-extras{font-size:10px;color:var(--text2);margin-top:6px;line-height:1.7;border-top:1px solid var(--border);padding-top:6px}
+.flag{display:inline-block;margin-top:4px;font-size:10px;padding:1px 7px;border-radius:20px;background:rgba(154,101,0,.09);color:var(--amber)}
+.ai-tag{font-size:10px;color:var(--amber);margin-bottom:3px}
+button.ctag{font-family:var(--font)}
+.ctag:focus-visible,.nav-btn:focus-visible,.zoom-btn:focus-visible,.refresh-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+</style>
+</head>
+<body>
+<div class="tooltip" id="tooltip"></div>
+<div id="brief"></div>
+<div class="shell">
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-tag">KOICA · FCV Program</div>
+    <div class="sb-logo-title">Knowledge Management System</div>
+    <div class="sb-logo-sub">External data · 20 target countries</div>
+  </div>
+
+  <div class="sb-sec">
+    <div class="sb-lbl">View</div>
+    <button class="nav-btn active" id="btn-global" onclick="showGlobal()">
+      <svg class="globe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      Global dashboard
+    </button>
+  </div>
+
+  <div class="sb-sec" style="padding-bottom:4px">
+    <div class="sb-lbl">Country dashboard</div>
+  </div>
+  <div class="sb-search">
+    <input class="sb-input" type="text" placeholder="Search country…" oninput="searchCountry(this.value)">
+  </div>
+  <div class="ctags" id="ctags"></div>
+
+  <div class="sb-sec" style="padding-top:8px">
+    <div class="sb-lbl">Indicator domain</div>
+    <button class="nav-btn active" id="dom-all" onclick="setDomain('all',this)"><span class="nav-dot" style="background:#8b949e"></span>All</button>
+    <button class="nav-btn" onclick="setDomain('conflict',this)"><span class="nav-dot" style="background:#f85149"></span>Conflict</button>
+    <button class="nav-btn" onclick="setDomain('displacement',this)"><span class="nav-dot" style="background:#d29922"></span>Displacement</button>
+    <button class="nav-btn" onclick="setDomain('humanitarian',this)"><span class="nav-dot" style="background:#3fb950"></span>Humanitarian</button>
+    <button class="nav-btn" onclick="setDomain('climate',this)"><span class="nav-dot" style="background:#2d8cf0"></span>Climate & disaster</button>
+    <button class="nav-btn" onclick="setDomain('governance',this)"><span class="nav-dot" style="background:#bc8cff"></span>Governance</button>
+    <button class="nav-btn" onclick="setDomain('health',this)"><span class="nav-dot" style="background:#79c0ff"></span>Health & services</button>
+    <button class="nav-btn" onclick="setDomain('population',this)"><span class="nav-dot" style="background:#ffa657"></span>Population</button>
+  </div>
+
+  <div class="sb-footer">Connected: World Bank · UNHCR · ReliefWeb · GDACS<br>Not yet reliable: ACLED · HDX HAPI · IPC/WFP · INFORM · ND-GAIN</div>
+</aside>
+
+<!-- ── MAIN ── -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="view-badge" id="view-badge">Global</span>
+      <span class="topbar-title" id="topbar-title">Portfolio overview — 20 FCV target countries</span>
+    </div>
+    <button class="refresh-btn" onclick="printBrief(this)">Brief (PDF)</button>
+    <button class="refresh-btn" onclick="downloadCSV(this)">Data (CSV)</button>
+    <button class="refresh-btn" id="refresh-btn" onclick="refreshData()">↻ Refresh data</button>
+  </div>
+
+  <!-- ═══ SHARED MAP (always visible) ═══ -->
+  <div class="map-wrap">
+    <div class="map-head">
+      <span class="map-head-title" id="map-head-title">KOICA FCV country portfolio</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="map-hint">Click country → country dashboard · scroll to zoom</span>
+        <div class="map-zoom">
+          <button class="zoom-btn" onclick="zoomMap(1.5)">+</button>
+          <button class="zoom-btn" onclick="zoomMap(0.67)">−</button>
+          <button class="zoom-btn" style="font-size:10px" onclick="resetZoom()">Reset</button>
+        </div>
+      </div>
+    </div>
+    <svg id="world-map"></svg>
+    <div class="map-legend">
+      <div class="leg-item"><span class="leg-dot" style="background:#1a6fd4"></span>KOICA FCV target (20 countries)</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#f0a500"></span>Selected</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#d0d8e4"></span>Other</div>
+      <div style="margin-left:auto;font-size:10px;color:var(--text3)">Africa 10 · Middle East/CIS 7 · Asia 3</div>
+    </div>
+  </div>
+
+  <!-- ═══ GLOBAL VIEW ═══ -->
+  <div class="view active" id="view-global">
+    <div id="global-situation"></div>
+
+    <!-- Global metrics -->
+    <div class="metric-grid" id="global-metrics">
+      <div class="mc loading" id="gm-refugees">
+        <div class="mc-src">UNHCR · latest</div>
+        <div class="mc-label">Refugees from the 20 target countries</div>
+        <div class="mc-val">—</div>
+        <div class="mc-sub">Loading…</div>
+        <div class="mc-links"><a href="https://www.unhcr.org/refugee-statistics/" target="_blank" rel="noopener">↗ UNHCR</a><a href="https://data.unhcr.org/en/" target="_blank" rel="noopener">↗ Data Portal</a></div>
+      </div>
+      <div class="mc loading" id="gm-idps">
+        <div class="mc-src">UNHCR · latest</div>
+        <div class="mc-label">IDPs in the 20 target countries</div>
+        <div class="mc-val">—</div>
+        <div class="mc-sub">Loading…</div>
+        <div class="mc-links"><a href="https://www.unhcr.org/refugee-statistics/" target="_blank" rel="noopener">↗ UNHCR</a><a href="https://dtm.iom.int/" target="_blank" rel="noopener">↗ IOM DTM</a></div>
+      </div>
+      <div class="mc loading" id="gm-population">
+        <div class="mc-src">World Bank · latest</div>
+        <div class="mc-label">Total population (portfolio)</div>
+        <div class="mc-val">—</div>
+        <div class="mc-sub">Loading…</div>
+        <div class="mc-links"><a href="https://data.worldbank.org/indicator/SP.POP.TOTL" target="_blank" rel="noopener">↗ World Bank</a></div>
+      </div>
+      <div class="mc loading" id="gm-reports">
+        <div class="mc-src">ReliefWeb · 6 months</div>
+        <div class="mc-label">Humanitarian reports</div>
+        <div class="mc-val">—</div>
+        <div class="mc-sub">Loading…</div>
+        <div class="mc-links"><a href="https://reliefweb.int/updates" target="_blank" rel="noopener">↗ ReliefWeb</a><a href="https://apidoc.reliefweb.int/" target="_blank" rel="noopener">↗ API docs</a></div>
+      </div>
+      <div class="mc loading" id="gm-food">
+        <div class="mc-src">WFP · IPC · FEWS NET</div>
+        <div class="mc-label">Food insecurity</div>
+        <div class="mc-val">—</div>
+        <div class="mc-sub">Loading…</div>
+        <div class="mc-links"><a href="https://www.ipcinfo.org/" target="_blank" rel="noopener">↗ IPC Portal</a><a href="https://hungermap.wfp.org/" target="_blank" rel="noopener">↗ WFP HungerMap</a><a href="https://fews.net/" target="_blank" rel="noopener">↗ FEWS NET</a></div>
+      </div>
+      <div class="mc loading" id="gm-conflict">
+        <div class="mc-src">ACLED</div>
+        <div class="mc-label">Conflict events & fatalities</div>
+        <div class="mc-val">—</div>
+        <div class="mc-sub">Loading…</div>
+        <div class="mc-links"><a href="https://acleddata.com/" target="_blank" rel="noopener">↗ ACLED</a><a href="https://data.humdata.org/organization/acled" target="_blank" rel="noopener">↗ HDX</a></div>
+      </div>
+    </div>
+
+    <div id="global-trends"></div>
+    <div id="global-compare"></div>
+    <div id="global-checks"></div>
+
+    <!-- ReliefWeb feed -->
+    <div class="feed-wrap">
+      <div class="feed-head">
+        <span class="feed-head-title">Latest humanitarian situation reports — FCV Target Countries</span>
+        <span class="feed-badge">ReliefWeb · live</span>
+      </div>
+      <div id="rw-summary-box" style="font-size:12px;color:var(--text2);line-height:1.6;padding:10px 12px;background:var(--bg2);border-radius:var(--r);margin-bottom:10px;border-left:3px solid var(--accent);display:none"></div>
+      <div class="feed-list" id="global-feed"><div class="feed-msg">Loading reports…</div></div>
+    </div>
+
+    <!-- Indicator directory -->
+    <div id="global-indicators"></div>
+
+    <!-- Disclaimer -->
+    <div class="disc-wrap">
+      <div class="disc-head">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8z" fill="#9a6500"/><path d="M7.25 6.75a.75.75 0 0 1 1.5 0v3.5a.75.75 0 0 1-1.5 0v-3.5zM8 4.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" fill="#9a6500"/></svg>
+        Data use notice & disclaimer
+      </div>
+      <div class="disc-grid">
+        <div class="disc-item"><p>Source accountability</p><p>All indicators draw exclusively from third-party public datasets. Accuracy, completeness, and timeliness are the responsibility of the respective originating organizations. KOICA does not independently verify or guarantee the correctness of externally sourced data.</p></div>
+        <div class="disc-item"><p>Intended use</p><p>This dashboard is a contextual monitoring tool to support situational awareness in FCV settings. It is not intended as the sole basis for operational or funding decisions. Triangulate with field reports and partner assessments before drawing programmatic conclusions.</p></div>
+        <div class="disc-item"><p>Data currency & update lag</p><p>Update frequencies vary — near-real-time (ReliefWeb, GDACS) to annual (UNHCR, World Bank). The year is shown with each annual value. Annual indicators may not reflect rapid on-the-ground changes in FCV contexts.</p></div>
+        <div class="disc-item"><p>Coverage limitations</p><p>Small island states (Solomon Islands, São Tomé & Príncipe, Comoros) and conflict-affected states may have incomplete or absent data. “Not reported”, “Unavailable” and “Withheld” are shown separately from zero. Absence of data should not be interpreted as absence of risk.</p></div>
+        <div class="disc-footer"><strong style="color:var(--text2);font-weight:500">Version note:</strong> Source APIs are subject to change without notice. Links to external sources are for reference only; KOICA does not endorse any third-party platform or guarantee continued availability.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ COUNTRY VIEW ═══ -->
+  <div class="view" id="view-country">
+    <div class="country-hero" id="country-hero">
+      <div>
+        <div class="country-hero-name" id="ch-name">—</div>
+        <div class="country-hero-region" id="ch-region">—</div>
+      </div>
+      <div class="country-hero-links" id="ch-links"></div>
+    </div>
+
+    <div id="country-situation"></div>
+    <div class="metric-grid" id="country-metrics">
+      <div class="mc loading" id="cm-refugees">
+        <div class="mc-src">UNHCR · latest</div>
+        <div class="mc-label">Refugees from this country</div>
+        <div class="mc-val">—</div>
+        <div class="mc-sub">Loading…</div>
+      </div>
+      <div class="mc loading" id="cm-idps">
+        <div class="mc-src">UNHCR · latest</div>
+        <div class="mc-label">IDPs</div>
+        <div class="mc-val">—</div>
+        <div class="mc-sub">Loading…</div>
+      </div>
+      <div class="mc loading" id="cm-population">
+        <div class="mc-src">World Bank · latest</div>
+        <div class="mc-label">Population</div>
+        <div class="mc-val">—</div>
+        <div class="mc-sub">Loading…</div>
+      </div>
+      <div class="mc loading" id="cm-reports">
+        <div class="mc-src">ReliefWeb · 6 months</div>
+        <div class="mc-label">Humanitarian reports</div>
+        <div class="mc-val">—</div>
+        <div class="mc-sub">Loading…</div>
+      </div>
+      <div class="mc loading" id="cm-food">
+        <div class="mc-src">WFP · IPC · FEWS NET</div>
+        <div class="mc-label">Food insecurity</div>
+        <div class="mc-val">—</div>
+        <div class="mc-sub">Loading…</div>
+      </div>
+      <div class="mc loading" id="cm-conflict">
+        <div class="mc-src">ACLED</div>
+        <div class="mc-label">Conflict events & fatalities</div>
+        <div class="mc-val">—</div>
+        <div class="mc-sub">Loading…</div>
+      </div>
+    </div>
+
+    <div id="country-trends"></div>
+    <div id="country-checks"></div>
+
+    <div class="feed-wrap">
+      <div class="feed-head">
+        <span class="feed-head-title" id="country-feed-title">Latest reports</span>
+        <span class="feed-badge">ReliefWeb · live</span>
+      </div>
+      <div id="country-summary-box" style="font-size:12px;color:var(--text2);line-height:1.6;padding:10px 12px;background:var(--bg2);border-radius:var(--r);margin-bottom:10px;border-left:3px solid var(--accent);display:none"></div>
+      <div class="feed-list" id="country-feed"><div class="feed-msg">Loading…</div></div>
+    </div>
+
+    <div id="country-indicators"></div>
+  </div>
+
+</main>
+</div>
+
+<script>
+/* ══ DATA ══ */
+const COUNTRIES=[
+  {name:'Kenya',iso:'404',wb:'KEN',rw:'kenya',region:'Africa'},
+  {name:'Guinea',iso:'324',wb:'GIN',rw:'guinea',region:'Africa'},
+  {name:'Somalia',iso:'706',wb:'SOM',rw:'somalia',region:'Africa'},
+  {name:'South Sudan',iso:'728',wb:'SSD',rw:'south-sudan',region:'Africa'},
+  {name:'São Tomé & Príncipe',iso:'678',wb:'STP',rw:'sao-tome-and-principe',region:'Africa'},
+  {name:'Burundi',iso:'108',wb:'BDI',rw:'burundi',region:'Africa'},
+  {name:'CAR',iso:'140',wb:'CAF',rw:'central-african-republic',region:'Africa'},
+  {name:'Mali',iso:'466',wb:'MLI',rw:'mali',region:'Africa'},
+  {name:'Zimbabwe',iso:'716',wb:'ZWE',rw:'zimbabwe',region:'Africa'},
+  {name:'Comoros',iso:'174',wb:'COM',rw:'comoros',region:'Africa'},
+  {name:'Lebanon',iso:'422',wb:'LBN',rw:'lebanon',region:'Middle East/CIS'},
+  {name:'Jordan',iso:'400',wb:'JOR',rw:'jordan',region:'Middle East/CIS'},
+  {name:'Yemen',iso:'887',wb:'YEM',rw:'yemen',region:'Middle East/CIS'},
+  {name:'Iran',iso:'364',wb:'IRN',rw:'iran',region:'Middle East/CIS'},
+  {name:'Syria',iso:'760',wb:'SYR',rw:'syrian-arab-republic',region:'Middle East/CIS'},
+  {name:'Palestine',iso:'275',wb:'PSE',rw:'occupied-palestinian-territory',region:'Middle East/CIS'},
+  {name:'Armenia',iso:'051',wb:'ARM',rw:'armenia',region:'Middle East/CIS'},
+  {name:'Papua New Guinea',iso:'598',wb:'PNG',rw:'papua-new-guinea',region:'Asia'},
+  {name:'Timor-Leste',iso:'626',wb:'TLS',rw:'timor-leste',region:'Asia'},
+  {name:'Solomon Islands',iso:'090',wb:'SLB',rw:'solomon-islands',region:'Asia'},
+];
+
+const INDICATORS=[
+  {domain:'conflict',color:'#f85149',name:'Conflict events count',strength:'strong',sl:'Strong',src:'acled-events',p:[{l:'ACLED Data Explorer',u:'https://acleddata.com/data-export-tool/'}],b:[{l:'ReliefWeb Updates',u:'https://reliefweb.int/updates'}],note:'Monthly political violence/protest events by country or admin area. Near-real-time.'},
+  {domain:'conflict',color:'#f85149',name:'Conflict fatalities',strength:'strong',sl:'Strong — label as reported',src:'acled-fatalities',p:[{l:'ACLED Data Explorer',u:'https://acleddata.com/data-export-tool/'}],b:[{l:'UCDP Conflict Database',u:'https://ucdp.uu.se/exploratory'},{l:'ReliefWeb Updates',u:'https://reliefweb.int/updates'}],note:'Monthly reported fatalities. Always display as indicative — ACLED notes estimates may be revised.'},
+  {domain:'displacement',color:'#d29922',name:'Refugees (by country of origin)',strength:'strong',sl:'Strong',src:'unhcr-refugees',p:[{l:'UNHCR Refugee Statistics',u:'https://www.unhcr.org/refugee-statistics/'}],b:[{l:'UNHCR Data Portal',u:'https://data.unhcr.org/en/'},{l:'HDX Displacement Data',u:'https://data.humdata.org/organization/unhcr'}],note:'People from this country who are refugees elsewhere. Not the number of refugees it hosts. Excludes refugees under UNRWA’s mandate.'},
+  {domain:'displacement',color:'#d29922',name:'IDPs',strength:'strong',sl:'Strong — coverage varies',src:'unhcr-idps',p:[{l:'UNHCR Refugee Statistics',u:'https://www.unhcr.org/refugee-statistics/'}],b:[{l:'IOM DTM',u:'https://dtm.iom.int/'},{l:'HDX Displacement Data',u:'https://data.humdata.org/organization/unhcr'}],note:'IDPs in UNHCR statistics, which do not cover every country. DTM is often better for operational movement tracking.'},
+  {domain:'displacement',color:'#d29922',name:'Returnees (refugees + IDPs)',strength:'strong',sl:'Strong for refugee contexts',src:'unhcr-returnees',p:[{l:'UNHCR Data Portal',u:'https://data.unhcr.org/en/'}],b:[{l:'IOM DTM',u:'https://dtm.iom.int/'}],note:'Returns recorded during the year. Coverage varies outside UNHCR operations.'},
+  {domain:'humanitarian',color:'#3fb950',name:'Humanitarian report volume',strength:'strong',sl:'Very strong',src:'rw-count',p:[{l:'ReliefWeb Updates',u:'https://reliefweb.int/updates'}],b:[{l:'HDX Datasets',u:'https://data.humdata.org/'}],note:'Number of reports in last 6 months for KOICA FCV target countries. Continuously updated.'},
+  {domain:'humanitarian',color:'#3fb950',name:'Food insecurity',strength:'strong',sl:'Strong where IPC/CH exists',src:'wfp-food',p:[{l:'IPC Food Security Portal',u:'https://www.ipcinfo.org/ipc-country-analysis/'}],b:[{l:'WFP HungerMap',u:'https://hungermap.wfp.org/'},{l:'FEWS NET',u:'https://fews.net/'}],note:'IPC phase / people in crisis or worse. Patchy outside IPC/CH system.'},
+  {domain:'humanitarian',color:'#3fb950',name:'Humanitarian needs / people in need',strength:'strong',sl:'Strong for HNO countries',src:'hdx-needs',p:[{l:'HDX Humanitarian Data',u:'https://data.humdata.org/'}],b:[{l:'OCHA Humanitarian Response',u:'https://www.unocha.org/our-work/humanitarian-financing/aid-donor-tracking'},{l:'ReliefWeb Reports',u:'https://reliefweb.int/updates'}],note:'People in need by sector, country, year. May be unavailable for some KOICA countries.'},
+  {domain:'climate',color:'#2d8cf0',name:'Disaster events / hazard events',strength:'strong',sl:'Strong — real-time',src:'gdacs-events',p:[{l:'GDACS Disaster Map',u:'https://www.gdacs.org/'}],b:[{l:'ReliefWeb Disasters',u:'https://reliefweb.int/disasters'},{l:'EM-DAT Database',u:'https://www.emdat.be/'}],note:'Disaster events by alert level (Red/Orange/Green). Covers earthquakes, floods, tropical cyclones, volcanoes, wildfires, droughts.'},
+  {domain:'climate',color:'#2d8cf0',name:'Most recent disaster event',strength:'strong',sl:'Strong — real-time',src:'gdacs-severity',p:[{l:'GDACS Disaster Map',u:'https://www.gdacs.org/'}],b:[{l:'ReliefWeb Disasters',u:'https://reliefweb.int/disasters'},{l:'OCHA Emergency Response',u:'https://www.unocha.org/'}],note:'Latest event and its GDACS alert level. For validated historical totals, EM-DAT remains the gold standard — use GDACS for current monitoring.'},
+  {domain:'climate',color:'#2d8cf0',name:'Climate vulnerability score',strength:'strong',sl:'Strong',src:'ndgain-vuln',p:[{l:'ND-GAIN Country Index',u:'https://gain.nd.edu/our-work/country-index/'}],b:[{l:'INFORM Risk Index',u:'https://drmkc.jrc.ec.europa.eu/inform-index/INFORM-Risk/Results-and-data'},{l:'World Bank Climate Data',u:'https://climateknowledgeportal.worldbank.org/'}],note:'Annual national climate vulnerability ranking and score.'},
+  {domain:'climate',color:'#2d8cf0',name:'Climate readiness score',strength:'strong',sl:'Strong',src:'ndgain-ready',p:[{l:'ND-GAIN Country Index',u:'https://gain.nd.edu/our-work/country-index/'}],b:[{l:'World Bank Governance Indicators',u:'https://www.worldbank.org/en/publication/worldwide-governance-indicators'}],note:'Annual readiness and adaptive-capacity score.'},
+  {domain:'climate',color:'#2d8cf0',name:'Rainfall / climate hazard',strength:'good',sl:'Good — automated monitoring',src:'hdx-rainfall',p:[{l:'HDX Climate Data',u:'https://data.humdata.org/group/'}],b:[{l:'CHIRPS Rainfall Data',u:'https://www.chc.ucsb.edu/data/chirps'},{l:'Copernicus ERA5',u:'https://cds.climate.copernicus.eu/'}],note:'Rainfall hazard data points from HDX HAPI climate/hazards endpoint.'},
+  {domain:'climate',color:'#2d8cf0',name:'Overall humanitarian risk',strength:'strong',sl:'Strong — INFORM',src:'inform-risk',p:[{l:'INFORM Risk Results',u:'https://drmkc.jrc.ec.europa.eu/inform-index/INFORM-Risk/Results-and-data'}],b:[{l:'ND-GAIN Country Index',u:'https://gain.nd.edu/our-work/country-index/'},{l:'ACLED Data Explorer',u:'https://acleddata.com/data-export-tool/'}],note:'Composite country risk: hazards/exposure, vulnerability, coping capacity. Annual.'},
+  {domain:'governance',color:'#bc8cff',name:'Government effectiveness',strength:'strong',sl:'Strong',wb:'GOV_WGI_GE_EST',p:[{l:'World Bank Governance Indicators',u:'https://www.worldbank.org/en/publication/worldwide-governance-indicators'}],b:[{l:'Fragile States Index',u:'https://fragilestatesindex.org/data/'},{l:'V-Dem Dataset',u:'https://v-dem.net/data/'}],note:'Annual governance estimate (-2.5 to 2.5 scale). WGI covers 200+ economies across six dimensions.'},
+  {domain:'governance',color:'#bc8cff',name:'Political stability / non-violence',strength:'strong',sl:'Strong — annual/lagged',wb:'GOV_WGI_PV_EST',p:[{l:'World Bank Governance Indicators',u:'https://www.worldbank.org/en/publication/worldwide-governance-indicators'}],b:[{l:'ACLED Data Explorer',u:'https://acleddata.com/data-export-tool/'}],note:'Political stability and absence of violence/terrorism estimate (-2.5 to 2.5 scale). Perception-based and annual; triangulate with event data.'},
+  {domain:'governance',color:'#bc8cff',name:'Control of corruption',strength:'strong',sl:'Strong — structural risk',wb:'GOV_WGI_CC_EST',p:[{l:'World Bank Governance Indicators',u:'https://www.worldbank.org/en/publication/worldwide-governance-indicators'}],b:[{l:'Transparency International CPI',u:'https://www.transparency.org/en/cpi'}],note:'Corruption estimate (-2.5 to 2.5 scale). Structural governance risk variable.'},
+  {domain:'governance',color:'#bc8cff',name:'Rule of law',strength:'strong',sl:'Strong nationally',wb:'GOV_WGI_RL_EST',p:[{l:'World Bank Governance Indicators',u:'https://www.worldbank.org/en/publication/worldwide-governance-indicators'}],b:[{l:'World Justice Project Index',u:'https://worldjusticeproject.org/rule-of-law-index/'}],note:'Rule of law estimate (-2.5 to 2.5 scale). Institutional risk and delivery environment context.'},
+  {domain:'health',color:'#79c0ff',name:'Health system capacity',strength:'strong',sl:'Strong — annual',wb:'SH.MED.BEDS.ZS',p:[{l:'World Bank Health Data',u:'https://data.worldbank.org/topic/8'}],b:[{l:'WHO Global Health Observatory',u:'https://www.who.int/data/gho/data/indicators'},{l:'ND-GAIN Country Index',u:'https://gain.nd.edu/our-work/country-index/'}],note:'Hospital beds per 1,000 people (World Bank).'},
+  {domain:'health',color:'#79c0ff',name:'Access to drinking water',strength:'strong',sl:'Strong',wb:'SH.H2O.BASW.ZS',p:[{l:'World Bank Health Data',u:'https://data.worldbank.org/topic/8'}],b:[{l:'WHO-UNICEF JMP',u:'https://washdata.org/data'},{l:'ND-GAIN Country Index',u:'https://gain.nd.edu/our-work/country-index/'}],note:'% of population using at least basic drinking water services.'},
+  {domain:'health',color:'#79c0ff',name:'Access to sanitation',strength:'strong',sl:'Strong',wb:'SH.STA.BASS.ZS',p:[{l:'World Bank Health Data',u:'https://data.worldbank.org/topic/8'}],b:[{l:'WHO-UNICEF JMP',u:'https://washdata.org/data'}],note:'% of population using at least basic sanitation services.'},
+  {domain:'health',color:'#79c0ff',name:'Electricity access',strength:'strong',sl:'Strong',wb:'EG.ELC.ACCS.ZS',p:[{l:'World Bank Energy Data',u:'https://data.worldbank.org/topic/5'}],b:[{l:'ND-GAIN Country Index',u:'https://gain.nd.edu/our-work/country-index/'}],note:'% population with access to electricity.'},
+  {domain:'health',color:'#79c0ff',name:'Education / school continuity',strength:'moderate',sl:'Moderate — varies',wb:'SE.PRM.ENRR',p:[{l:'World Bank Education Data',u:'https://data.worldbank.org/topic/4'}],b:[{l:'UNICEF Data',u:'https://data.unicef.org/topic/education/'},{l:'UNESCO Institute for Statistics',u:'https://uis.unesco.org/'}],note:'Gross primary enrollment. Can exceed 100% when over- or under-age pupils are enrolled.'},
+  {domain:'population',color:'#ffa657',name:'National population',strength:'strong',sl:'Strong',wb:'SP.POP.TOTL',p:[{l:'World Bank Population Data',u:'https://data.worldbank.org/indicator/SP.POP.TOTL'}],b:[{l:'WorldPop Open Data',u:'https://hub.worldpop.org/'}],note:'Total population. Denominator for rates.'},
+  ];
+
+const DOMAIN_LABELS={all:'All',conflict:'Conflict',displacement:'Displacement',humanitarian:'Humanitarian',climate:'Climate & disaster',governance:'Governance',health:'Health & services',population:'Population'};
+
+/* ══ CONFIG ══ */
+const GAS_URL='https://script.google.com/macros/s/AKfycbwuOU6R0Cgfc05-t5mXMC_9IGQlwKWFK2KvwPtCy4aQ1fd3-w8ikr4iaprY8t0ytQU/exec';
+const N=COUNTRIES.length;
+const THIS_YEAR=new Date().getFullYear();
+const OLD_AFTER_YEARS=5;               // values older than this are flagged on screen
+
+/* Sources deliberately not shown. Delete a line once the proxy (Code.gs) is fixed AND its values
+   have been checked against the source; then add a renderer for it in fillProxyCards(). */
+const WITHHELD={
+  'acled-events':'Withheld: proxy totals look too low and are being checked. Use the source links.',
+  'acled-fatalities':'Withheld: proxy totals look too low and are being checked. Use the source links.',
+  'wfp-food':'Not connected yet. Use the source links for IPC / CH figures.',
+  'hdx-rainfall':'Not connected yet. Use the source links.'
+};
+
+/* UNHCR uses its own country codes. ISO3 codes silently drop 8 of the 20 countries. */
+const UNHCR_CODE={GIN:'GUI',CAF:'CAR',ZWE:'ZIM',COM:'COI',LBN:'LEB',PSE:'GAZ',TLS:'TMP',SLB:'SOL'};
+const unhcrCode=iso3=>UNHCR_CODE[iso3]||iso3;
+
+/* Fallback when the browser cannot reach UNHCR directly.
+   Source: api.unhcr.org/population/v1/population, by country of origin, year 2025, retrieved 2026-12-28.
+   [refugees, IDPs, returned refugees, returned IDPs] */
+const UNHCR_SNAPSHOT={year:2025,retrieved:'2026-12-28',rows:{
+  ARM:[15578,0,5,0],BDI:[318291,6815,17827,0],CAF:[674222,427479,21664,183922],COM:[2338,0,0,0],
+  PSE:[48323,0,24,0],GIN:[47692,0,0,0],IRN:[157912,0,60,0],JOR:[5471,0,0,0],KEN:[13325,0,0,0],
+  LBN:[9568,64417,5,60365],MLI:[519738,414524,1043,153133],PNG:[644,70124,0,0],SLB:[73,0,0,0],
+  SOM:[892037,3347408,1187,0],SSD:[2386499,1277527,199273,0],STP:[8,0,0,0],
+  SYR:[4865764,5542227,1341148,1964201],TLS:[15,0,0,0],YEM:[57327,4795983,57,0],ZWE:[6632,0,0,0]
+}};
+
+/* ══ STATE ══ */
+let currentView='global', currentCountry=null, currentDomain='all', allCountries=[...COUNTRIES];
+let viewToken=0;                       // responses for a view the user has left are discarded
+const cache=new Map();
+const cached=(key,fn)=>{if(!cache.has(key))cache.set(key,fn());return cache.get(key)};
+
+/* ══ UTILS ══ */
+const isNum=v=>typeof v==='number'&&Number.isFinite(v);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https?:\/\//i.test(u||'')?esc(u):'https://reliefweb.int';
+/* Zero is a value. Only missing data becomes a dash. */
+const fmt=n=>{
+  if(!isNum(n))return'—';
+  n=Math.round(n);
+  if(n>=1e9)return(n/1e9).toFixed(2)+'B';
+  if(n>=1e6)return(n/1e6).toFixed(n>=1e8?1:2)+'M';
+  if(n>=1e5)return Math.round(n/1e3)+'K';
+  return n.toLocaleString('en-US');
+};
+const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const yearSpan=ys=>{const a=Math.min(...ys),b=Math.max(...ys);return a===b?`${a}`:`${a}–${b}`};
+const byId=id=>document.getElementById(id);
+
+async function getJSON(url,ms=20000){
+  const r=await fetch(url,{signal:AbortSignal.timeout(ms)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+
+/* ══ SOURCES — each returns {ok:true,…} or {ok:false,error} ══ */
+/* World Bank: one request per indicator covering all 20 countries, most recent non-empty value */
+function fetchWB(code){
+  return cached('wb:'+code,async()=>{
+    try{
+      const url=`https://api.worldbank.org/v2/country/${COUNTRIES.map(c=>c.wb).join(';')}/indicator/${code}?format=json&mrnev=1&per_page=100`;
+      const d=await getJSON(url);
+      if(!Array.isArray(d)||!Array.isArray(d[1]))throw new Error(d?.[0]?.message?.[0]?.value||'Unexpected response');
+      const rows={};
+      d[1].forEach(i=>{if(isNum(i.value))rows[i.countryiso3code]={value:i.value,year:+i.date}});
+      return{ok:true,rows};
+    }catch(e){return{ok:false,error:e.message}}
+  });
+}
+
+/* UNHCR by country of ORIGIN. A year is accepted only if all 20 countries are present. */
+function fetchUNHCR(){
+  return cached('unhcr',async()=>{
+    try{
+      const codes=COUNTRIES.map(c=>unhcrCode(c.wb)).join(',');
+      const cols=['refugees','idps','returned_refugees','returned_idps'];
+      const url=`https://api.unhcr.org/population/v1/population/?limit=1000&yearFrom=${TREND_FROM}&yearTo=${THIS_YEAR}&coo=${codes}`+cols.map(c=>`&columns[]=${c}`).join('');
+      const d=await getJSON(url,12000);
+      const years={};
+      (d.items||[]).forEach(i=>{
+        const vals=cols.map(c=>{const v=i[c];return v==null||v===''||v==='-'?null:Number(v)});
+        (years[i.year]=years[i.year]||{})[i.coo_iso]=vals;
+      });
+      const year=Object.keys(years).map(Number).sort((a,b)=>b-a).find(y=>COUNTRIES.every(c=>years[y][c.wb]));
+      if(!year)throw new Error('Incomplete country coverage');
+      return{ok:true,year,rows:years[year],years,how:'live'};
+    }catch(e){
+      return{ok:true,year:UNHCR_SNAPSHOT.year,rows:UNHCR_SNAPSHOT.rows,how:`saved copy, retrieved ${UNHCR_SNAPSHOT.retrieved}`};
+    }
+  });
+}
+
+/* Google Apps Script proxy */
+function gasGet(params){
+  const qs=new URLSearchParams(params).toString();
+  return cached('gas:'+qs,async()=>{
+    try{
+      const d=await getJSON(`${GAS_URL}?${qs}`,30000);
+      if(d.error)throw new Error(d.error);
+      return{ok:true,data:d};
+    }catch(e){return{ok:false,error:e.message}}
+  });
+}
+
+/* ══ RENDER HELPERS ══ */
+function setMC(id,{val,sub,state}){
+  const c=byId(id);if(!c)return;
+  c.classList.remove('loading');
+  const v=c.querySelector('.mc-val');v.textContent=val;v.classList.toggle('is-msg',!!state);
+  c.querySelector('.mc-sub').textContent=sub||'';
+}
+const liveVal=(v,meta,flag)=>`<div class="ind-live-val">${esc(v)}<span class="ind-live-year">${esc(meta)}</span></div>${flag?`<span class="flag">${esc(flag)}</span>`:''}`;
+const liveMsg=(label,why)=>`<div class="ind-live-na"><strong>${esc(label)}</strong>${why?' · '+esc(why):''}</div>`;
+const NOT_REPORTED=liveMsg('Not reported','the source has no value for this country');
+const UNAVAILABLE=liveMsg('Source unavailable','the request failed; use the source links');
+const PICK=liveMsg('Country-level only','select a country');
+function setLive(key,container,html){const el=byId(`indlive-${key}-${container}`);if(el)el.innerHTML=html}
+const oldFlag=y=>THIS_YEAR-y>OLD_AFTER_YEARS?`Older data: ${y}`:'';
+
+const WGI=['GOV_WGI_GE_EST','GOV_WGI_PV_EST','GOV_WGI_CC_EST','GOV_WGI_RL_EST'];
+function fmtWB(code,v){
+  if(code==='SP.POP.TOTL')return fmt(v);
+  if(code==='NY.GDP.PCAP.CD')return'$'+Math.round(v).toLocaleString('en-US');
+  if(code==='SH.MED.BEDS.ZS'||WGI.includes(code))return v.toFixed(2);
+  return v.toFixed(1)+'%';
+}
+
+function renderFeed(el,items){
+  if(!items||!items.length){el.innerHTML='<div class="feed-msg">No reports found in this period.</div>';return}
+  el.innerHTML=items.map(i=>{
+    const d=i.date?new Date(i.date):null;
+    const date=d&&!isNaN(d)?d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'';
+    return`<div class="feed-item"><span class="feed-dot"></span><div><div class="feed-title"><a href="${safeUrl(i.url)}" target="_blank" rel="noopener">${esc(i.title||'Untitled')}</a></div><div class="feed-meta">${[date,i.country,'ReliefWeb'].filter(Boolean).map(esc).join(' · ')}</div></div></div>`;
+  }).join('');
+}
+
+function renderIndicators(containerId){
+  const list=currentDomain==='all'?INDICATORS:INDICATORS.filter(i=>i.domain===currentDomain);
+  let html='';
+  ['conflict','displacement','humanitarian','climate','governance','health','population'].forEach(dom=>{
+    const inds=list.filter(i=>i.domain===dom);
+    if(!inds.length)return;
+    html+=`<div class="sec-head"><span class="sec-head-dot" style="background:${inds[0].color}"></span><span class="sec-head-title">${DOMAIN_LABELS[dom]}</span><span class="sec-head-count">${inds.length} indicator${inds.length>1?'s':''}</span></div><div class="ind-grid">`;
+    inds.forEach(ind=>{
+      const link=(s,cls,arrow)=>`<a class="src-a ${cls}" href="${s.u}" target="_blank" rel="noopener">${arrow}${s.l}</a>`;
+      html+=`<div class="ind-card"><div class="ind-top"><span class="ind-name">${ind.name}</span></div>
+        <div class="ind-live" id="indlive-${ind.wb||ind.src}-${containerId}"><span class="ind-live-loading">Loading…</span></div>
+        <div class="src-row">${ind.p.map(s=>link(s,'p','↗ ')).join('')}${ind.b.map(s=>link(s,'b','')).join('')}</div>
+        <p class="ind-note">${ind.note}</p></div>`;
+    });
+    html+='</div>';
+  });
+  byId(containerId).innerHTML=html;
+}
+
+/* ══ SITUATION SUMMARIES ══
+   Hand-kept text, NOT live data. To update: edit the text and sources, then change SUMMARY_DATE. */
+const SUMMARY_DATE='2026-12-28';
+const SUMMARIES={
+GLOBAL:{
+ now:{en:'Needs are rising across much of the portfolio as 2026 closes. Experts expect famine in parts of South Sudan by March 2027, fighting in Yemen has uprooted more than 400,000 people since August, and Iran is under a naval blockade. El Niño drought is hitting Papua New Guinea and Solomon Islands.',
+  ko:'2026년 말 현재 포트폴리오 여러 국가에서 인도적 수요가 늘고 있다. 남수단 일부 지역은 2027년 3월까지 기근이 예상되고, 예멘에서는 8월 이후 40만 명 넘게 새로 피란했다. 이란은 해상 봉쇄를 겪고 있으며, 파푸아뉴기니와 솔로몬제도는 엘니뇨 가뭄의 영향을 받고 있다.'},
+ year:{en:'War in Iran from 28 February drew in Lebanon. Drought deepened hunger in Kenya and Somalia, and coordinated attacks shook Mali. Syria moved the other way, with nearly 4 million people home since December 2024. Aid plans stayed far short of money: about 36% funded for Somalia, 25% for Yemen and 35.5% for the occupied Palestinian territory.',
+  ko:'2월 28일 시작된 이란 전쟁은 레바논으로 번졌다. 케냐와 소말리아에서는 가뭄으로 식량위기가 깊어졌고, 말리에서는 동시다발 공격이 일어났다. 반면 시리아에서는 2024년 12월 이후 약 400만 명이 귀환했다. 지원 재원은 크게 부족해 계획 대비 확보율이 소말리아 약 36%, 예멘 25%, 팔레스타인 35.5%에 그쳤다.'},
+ src:[['Al Jazeera, 22 Dec 2026','https://www.aljazeera.com/news/2026/12/22/famine-to-hit-several-areas-of-south-sudan-imminently-experts-warn'],['UNHCR Yemen, 22 Dec 2026','https://www.unhcr.org/ie/news/press-releases/unhcr-seeks-urgent-new-funding-yemen-s-displacement-numbers-rapidly-soar'],['UNHCR Syria, 8 Dec 2026','https://www.unhcr.org/news/press-releases/unhcr-calls-sustained-support-nearly-4-million-syrians-return-home-two-years'],['ReliefWeb: Pacific drought','https://reliefweb.int/disaster/dr-2026-000211-fji'],['OCHA oPt, 26 Nov 2026','https://www.ochaopt.org/content/humanitarian-situation-report-26-november-2026']]},
+KEN:{
+ now:{en:'An estimated 3–3.5 million people in the arid and semi-arid lands need food aid through January 2027. El Niño rains bring a risk of major floods. In October about 40,000 people crossed into Moyale to escape clashes in southern Ethiopia, adding to some 879,000 refugees and asylum-seekers already hosted.',
+  ko:'건조·반건조 지역에서 2027년 1월까지 약 300만~350만 명이 식량 지원을 필요로 한다. 엘니뇨 강우로 대규모 홍수 위험도 있다. 10월에는 에티오피아 남부 충돌을 피해 약 4만 명이 모얄레로 넘어왔으며, 케냐는 이미 난민과 비호신청자 약 87만 9천 명을 수용하고 있다.'},
+ year:{en:'The October–December 2025 rains failed, giving one of the driest seasons on record. By early 2026, 3.3 million people faced crisis-level hunger, 52% more than a year before. Floods struck in March while drought continued. Aid cuts have reduced refugee food rations.',
+  ko:'2025년 10~12월 우기에 비가 거의 오지 않아 기록적으로 건조했다. 2026년 초 위기 수준 이상의 식량불안 인구는 330만 명으로 1년 전보다 52% 늘었다. 3월에는 가뭄이 이어지는 가운데 홍수까지 겹쳤고, 원조 삭감으로 난민 식량 배급도 줄었다.'},
+ src:[['ACAPS Kenya','https://www.acaps.org/en/countries/kenya'],['IPC via ReliefWeb','https://reliefweb.int/report/kenya/drought-tightens-its-grip-northern-kenya-new-ipc-report-confirms-crisis-getting-significantly-worse'],['CARE, 27 Mar 2026','https://reliefweb.int/report/kenya/kenya-now-faces-both-flood-emergency-and-drought-crisis-country-braces-cholera-risk']]},
+GIN:{
+ limited:true,
+ now:{en:'Guinea has completed its formal transition from military rule, but civic space remains narrow: protests have been banned since 2022 and the government has dissolved 40 parties, including main opposition groups. The Simandou iron-ore project is lifting growth, while concerns about transparency and corruption persist.',
+  ko:'기니는 군정에서 벗어나는 공식 이행 절차를 마쳤지만 시민 공간은 여전히 좁다. 2022년부터 시위가 금지되어 있고, 정부는 주요 야당을 포함해 40개 정당을 해산했다. 시만두 철광석 사업이 성장을 이끌고 있으나 투명성과 부패에 대한 우려가 남아 있다.'},
+ year:{en:'Mamady Doumbouya, who led the 2021 coup, won the 28 December 2025 election with about 87% in provisional results after key rivals were kept out. He took office on 17 January 2026. The World Bank forecast growth near 10% for 2026–27. FAO has issued emergency and resilience funding needs for 2027.',
+  ko:'2021년 쿠데타를 이끈 마마디 둠부야는 주요 경쟁자들이 배제된 2025년 12월 28일 대선에서 잠정 약 87%를 얻어 당선됐고, 2026년 1월 17일 취임했다. 세계은행은 2026~27년 성장률을 10% 안팎으로 전망했다. FAO는 2027년 긴급·회복력 지원 소요를 발표했다.'},
+ src:[['CIVICUS Lens','https://lens.civicus.org/guinea-military-rule-legitimised-through-stage-managed-election/'],['EUSEE Guinea, Feb 2026','https://eusee.hivos.org/assets/2026/03/EES-Guinee-FR-2026-clean-en-GB1.pdf'],['allAfrica','https://allafrica.com/view/group/main/main/id/00095989.html'],['ReliefWeb Guinea','https://reliefweb.int/country/gin']]},
+SOM:{
+ now:{en:'About 5.4 million people were projected to face crisis-level hunger or worse in October–December 2026, including 1.5 million at emergency level. Flood risk from El Niño adds to drought and displacement. Only about 36% of the US$852 million sought for 2026 has arrived, and health and nutrition services are closing.',
+  ko:'2026년 10~12월 약 540만 명이 위기 수준 이상의 식량불안을 겪을 것으로 전망됐고, 이 중 150만 명은 비상 단계다. 가뭄과 피란에 엘니뇨 홍수 위험이 겹쳤다. 2026년 요청액 8억 5,200만 달러 가운데 약 36%만 확보되어 보건·영양 서비스가 문을 닫고 있다.'},
+ year:{en:'Failed rains in late 2025 dried up water sources and killed livestock. In February the government and UN warned that 6.5 million people faced high levels of hunger. Funding has fallen by about 75% since 2024, and disputes over constitutional reform have complicated security.',
+  ko:'2025년 말 우기 실패로 수원이 마르고 가축이 폐사했다. 2월에는 정부와 유엔이 650만 명이 심각한 식량불안에 놓였다고 경고했다. 인도적 재원은 2024년 이후 약 75% 줄었고, 헌법 개정을 둘러싼 정치 갈등이 치안을 더 어렵게 했다.'},
+ src:[['UNICEF, 23 Sep 2026','https://www.unicef.org/press-releases/hunger-and-malnutrition-crises-persist-somalia-projected-floods-and-funding'],['FAO, 25 Feb 2026','https://www.fao.org/newsroom/detail/somalia-s-humanitarian-crisis-worsening-with-6.5-million-people-facing-high-levels-of-hunger--federal-government-and-united-nations-warn/en'],['Human Rights Research, 15 Dec 2026','https://www.humanrightsresearch.org/post/somalia-s-humanitarian-crisis-deepens-as-children-and-displaced-families-lose-access-to-essential-se'],['UNRIC','https://unric.org/en/somalia-humanitarian-crisis-aid-funding-cuts/']]},
+SSD:{
+ now:{en:'Independent experts expect famine by the end of March 2027 in three Jonglei counties: Nyirol, Uror and western Akobo. About 7.3 million people face severe hunger between December and March, and 8.7 million are projected to by April–July. Fighting, dry spells and aid cuts are the main drivers.',
+  ko:'독립 전문가 위원회는 2027년 3월 말까지 종글레이주 3개 지역(니롤, 우로르, 아코보 서부)에서 기근이 발생할 것으로 본다. 12월~3월 약 730만 명이 심각한 식량불안을 겪고, 4~7월에는 870만 명으로 늘 전망이다. 교전, 건조한 날씨, 원조 삭감이 주된 원인이다.'},
+ year:{en:'Fighting between government and opposition forces resumed in Jonglei in late December 2025. Since January it has displaced roughly 465,000 people and killed more than 1,000, according to the UN. Akobo changed hands in March and April. National elections were scheduled for 22 December 2026; check the outcome separately.',
+  ko:'2025년 12월 말 종글레이에서 정부군과 반대파의 교전이 재개됐다. 유엔에 따르면 1월 이후 약 46만 5천 명이 피란하고 1,000명 넘게 숨졌다. 아코보는 3월과 4월에 점령 세력이 바뀌었다. 총선은 2026년 12월 22일로 예정되어 있었으며, 실시 여부와 결과는 별도 확인이 필요하다.'},
+ src:[['Al Jazeera, 22 Dec 2026','https://www.aljazeera.com/news/2026/12/22/famine-to-hit-several-areas-of-south-sudan-imminently-experts-warn'],['ACAPS South Sudan','https://www.acaps.org/en/countries/south-sudan'],['UNMISS, 23 Dec 2026','https://africa.com/apo/south-sudan-conflict-drought-and-funding-shortages-put-three-northern-jonglei-counties-at-risk-of-famine']]},
+STP:{
+ limited:true,
+ now:{en:'A new government led by Prime Minister Américo Ramos has put repair of public finances first. As of 11 December, civil servants had not received November pay, the 2027 budget was not drafted, and parliament had still to approve the government programme. No large humanitarian emergency was found in the sources reviewed.',
+  ko:'아메리쿠 라모스 총리의 새 정부는 재정 정상화를 최우선 과제로 내세웠다. 12월 11일 기준 공무원의 11월 급여가 지급되지 않았고, 2027년 예산안이 마련되지 않았으며, 정부 프로그램도 의회 승인을 기다리고 있었다. 검토한 자료에서 대규모 인도적 위기는 확인되지 않았다.'},
+ year:{en:'President Carlos Vila Nova was re-elected in July 2026. September’s parliamentary vote gave no party a majority: provisional counts put MLSTP on 24 and ADI on 23 of 55 seats. Ramos was reappointed in November. Youth emigration was a leading election issue. An IMF-supported programme continues.',
+  ko:'카를루스 빌라 노바 대통령은 2026년 7월 재선됐다. 9월 총선에서는 과반 정당이 없었으며, 잠정 집계로 55석 중 MLSTP가 24석, ADI가 23석을 얻었다. 라모스 총리는 11월 재임명됐다. 청년층 해외 이주가 선거의 핵심 쟁점이었고, IMF 지원 프로그램이 이어지고 있다.'},
+ src:[['Rio Times, 12 Dec 2026','https://www.riotimesonline.com/sao-tome-premier-public-finances-programme/'],['Africanews, 24 Sep 2026','https://www.africanews.com/amp/2026/09/24/sao-tome-and-principe-gears-up-for-elections-as-voters-hope-for-change/'],['IMF, 9 Apr 2026','https://www.imf.org/en/news/articles/2026/04/09/pr26109-sao-tome-and-principe-imf-completes-mission-third-review-ecf-arrangement']]},
+BDI:{
+ now:{en:'Renewed fighting in South Kivu has been pushing Congolese refugees into Burundi since the end of November 2026, with at least 1,725 arriving within 72 hours. Arrivals were continuing in late December. The country already hosted about 153,000 refugees, and response capacity is far below what is needed.',
+  ko:'2026년 11월 말부터 남키부 교전이 재개되면서 콩고민주공화국 난민이 부룬디로 넘어오고 있다. 초기 72시간에만 최소 1,725명이 도착했고, 12월 하순에도 유입이 이어졌다. 부룬디는 이미 난민 약 15만 3천 명을 수용하고 있어 대응 역량이 크게 부족하다.'},
+ year:{en:'More than 100,000 people crossed from DR Congo in December 2025. By early 2026 the overcrowded Busuma site held over 66,000, short of water, food and shelter. Burundians also returned from Tanzania, over 28,000 in two months. Aid funding fell by more than a third while refugee numbers grew by about 40%.',
+  ko:'2025년 12월 콩고민주공화국에서 10만 명 넘게 넘어왔다. 2026년 초 과밀한 부수마 수용지에는 6만 6천 명 이상이 머물렀고 물, 식량, 거처가 부족했다. 탄자니아에서도 두 달간 부룬디인 2만 8천여 명이 귀환했다. 난민은 약 40% 늘었지만 지원 재원은 3분의 1 이상 줄었다.'},
+ src:[['IRC, 3 Dec 2026','https://www.rescue.org/press-release/burundi-sees-largest-influx-refugees-year-1725-people-mostly-children-flee-conflict'],['UNHCR, 25 Dec 2026','https://data.unhcr.org/en/documents/details/125365'],['UNHCR, early 2026','https://www.unhcr.org/node/31544']]},
+CAF:{
+ now:{en:'About 2.3 million people need humanitarian assistance. Localised armed violence and climate shocks continue, and fighting in Sudan’s Darfur region is still sending refugees into areas where services are already stretched.',
+  ko:'약 230만 명이 인도적 지원을 필요로 한다. 국지적 무력 충돌과 기후 충격이 계속되고 있으며, 수단 다르푸르 교전을 피해 온 난민이 이미 기초 서비스가 부족한 지역으로 유입되고 있다.'},
+ year:{en:'General elections were held on 28 December 2025. Security improved in some areas, and the number of people in need was put 9% below 2025. Insecurity in the southeast still displaced more than 42,000 people within two months. At the end of 2025, about 427,000 people were internally displaced. Falling funding has narrowed the response.',
+  ko:'2025년 12월 28일 총선이 치러졌다. 일부 지역의 치안이 나아져 지원 필요 인구는 2025년보다 9% 적게 추산됐다. 그러나 남동부에서는 치안 악화로 두 달 사이 4만 2천 명 넘게 피란했다. 2025년 말 국내실향민은 약 42만 7천 명이었고, 재원 감소로 지원 범위가 줄었다.'},
+ src:[['ACAPS CAR','https://www.acaps.org/en/countries/central-african-republic'],['OCHA GHO 2026','https://humanitarianaction.info/document/global-humanitarian-overview-2026/article/central-african-republic-4'],['OCHA bulletin','https://response.reliefweb.int/central-african-republic/humanitarian-bulletin'],['MINUSCA, Dec 2025','https://minusca.unmissions.org/sites/default/files/2026-03/HRD%20-%20Monthly%20Report%20-%20December%202025.pdf']]},
+MLI:{
+ now:{en:'The armed group JNIM has blockaded Tonka, in the Timbuktu region, since 28 November, affecting around 14,300 residents during harvest. Some 5.1 million people need assistance in 2026. Refugee arrivals from Burkina Faso and Niger are adding pressure in areas that are already insecure.',
+  ko:'무장단체 JNIM이 11월 28일부터 통북투주 통카를 봉쇄해 수확기에 주민 약 1만 4,300명이 영향을 받고 있다. 2026년 지원이 필요한 인구는 510만 명이다. 부르키나파소와 니제르에서 온 난민이 늘어 이미 불안정한 지역의 부담이 커지고 있다.'},
+ year:{en:'On 25 April, JNIM and the Azawad Liberation Front struck Bamako, Kati, Gao, Kidal, Mopti and Sévaré at once. JNIM then announced a siege of the capital. A second joint offensive began in the north and centre on 4 July. Blockades have disrupted fuel, food and aid, building on the fuel crisis of late 2025.',
+  ko:'4월 25일 JNIM과 아자와드해방전선이 바마코, 카티, 가오, 키달, 몹티, 세바레를 동시에 공격했고, JNIM은 이어 수도 포위를 선언했다. 7월 4일에는 북부와 중부에서 두 번째 합동 공세가 시작됐다. 2025년 말 연료 위기에 이어 봉쇄로 연료, 식량, 구호 활동이 차질을 빚었다.'},
+ src:[['ACAPS Mali','https://www.acaps.org/en/countries/mali'],['Al Jazeera, 28 Apr 2026','https://www.aljazeera.com/video/newsfeed/2026/4/28/armed-group-announces-siege-on-mali-capital'],['OHCHR via UN News, 5 May 2026','https://www.globalsecurity.org/military/library/news/2026/05/mil-260505-unnews02.htm']]},
+ZWE:{
+ now:{en:'The government said in December that about two million rural people face food shortages in 2027. It will monitor rainfall and may extend help later in the year. A separate urban plan, expected to rely mainly on cash transfers, awaits the results of the 2026 urban assessment.',
+  ko:'정부는 12월, 2027년에 농촌 주민 약 200만 명이 식량 부족을 겪을 것이라고 밝혔다. 강우 상황을 지켜보며 추가 지원을 검토할 계획이다. 현금 지원 중심의 도시 대응 계획은 2026년 도시 취약성 평가 결과가 나온 뒤 마련된다.'},
+ year:{en:'Between January and March 2026, 2.9 million people (18%) were food insecure. That is well below the level after the 2024 El Niño drought, but shows that hunger returns even in better years. WFP ended one food aid programme in December 2025 for lack of funds. Its proposed 2027–31 country plan is costed at about US$180 million.',
+  ko:'2026년 1~3월 인구의 18%인 290만 명이 식량불안을 겪었다. 2024년 엘니뇨 가뭄 이후보다는 크게 줄었지만, 작황이 나은 해에도 식량 문제가 반복됨을 보여준다. WFP는 재원 부족으로 2025년 12월 한 식량 지원 사업을 끝냈으며, 2027~31년 국가계획안은 약 1억 8천만 달러 규모다.'},
+ src:[['allAfrica, 16 Dec 2026','https://allafrica.com/stories/202612160073.html'],['WFP country plan 2027–31 (draft)','https://executiveboard.wfp.org/document_download/WFP-0000175037'],['WFP brief, Dec 2025','https://docs.wfp.org/api/documents/WFP-0000171934/download']]},
+COM:{
+ limited:true,
+ now:{en:'Disease outbreaks are the main concern in recent reports. The Red Cross set up a cholera early action protocol in August 2026 because Comoros has close sea and air links with countries that have repeated outbreaks. The islands also remain exposed to cyclones, floods, water shortages and activity at the Karthala volcano.',
+  ko:'최근 보고서의 주된 관심사는 감염병이다. 코모로는 콜레라가 반복되는 동아프리카 국가들과 해상·항공으로 밀접하게 연결되어 있어, 적십자가 2026년 8월 콜레라 조기 행동 계획을 마련했다. 사이클론, 홍수, 물 부족, 카르탈라 화산 활동의 위험도 여전하다.'},
+ year:{en:'The government declared a public health emergency on 13 January 2026 after the first mpox cases; 42 were confirmed by 30 April. This followed a cholera epidemic that lasted until August 2025, after the country’s largest recorded outbreak in 2024. Recovery from Cyclone Chido (December 2024) and the 2025 floods has continued.',
+  ko:'첫 엠폭스 환자가 확인된 뒤 정부는 2026년 1월 13일 공중보건 비상사태를 선포했고, 4월 30일까지 확진자는 42명이었다. 이에 앞서 2024년 역대 최대 규모의 콜레라 유행이 2025년 8월까지 이어졌다. 2024년 12월 사이클론 치도와 2025년 홍수 피해의 복구도 계속됐다.'},
+ src:[['IFRC cholera protocol, Aug 2026','https://go-api.ifrc.org/api/DownloadFile/96556/MDRKM015 sEAP Summary'],['IFRC mpox update','https://go-api.ifrc.org/api/DownloadFile/95026/MDRKM014du1'],['IFRC annual report 2025','https://go-api.ifrc.org/api/DownloadFile/90318/Comoros_INP_AR_2025']]},
+LBN:{
+ now:{en:'Hostilities persist in the south despite the June ceasefire framework. About 2.99 million people need assistance, and around 1.05 million face high levels of acute food insecurity. Fuel costs have roughly doubled since January. The country also hosted about 855,000 registered Syrian refugees at the end of September.',
+  ko:'6월 휴전 합의에도 남부에서 적대행위가 이어지고 있다. 약 299만 명이 지원을 필요로 하고, 약 105만 명이 심각한 급성 식량불안을 겪고 있다. 연료비는 1월 이후 약 두 배로 올랐다. 9월 말 기준 등록된 시리아 난민은 약 85만 5천 명이다.'},
+ year:{en:'The 2024 ceasefire collapsed on 2 March 2026 as the Iran war spread. More than one million people were displaced, and by 1 June Israeli forces controlled nearly a fifth of the country. About 860,000 had returned by August, often to damaged homes and services. Nearly 100,000 students could not go back to school in autumn.',
+  ko:'이란 전쟁이 번지면서 2024년 휴전은 2026년 3월 2일 무너졌다. 100만 명 넘게 피란했고, 6월 1일 기준 이스라엘군이 국토의 약 5분의 1을 장악했다. 8월까지 약 86만 명이 돌아왔지만 주택과 기반시설 피해가 컸다. 가을 학기에는 학생 약 10만 명이 학교로 돌아가지 못했다.'},
+ src:[['ACAPS Lebanon','https://www.acaps.org/en/countries/lebanon'],['UNICEF SitRep 6, Nov 2026','https://www.unicef.org/media/185516/file/UNICEF-Lebanon-Situation-Report-No-6-September-2026.pdf'],['UN News, Aug 2026','https://news.un.org/en/story/2026/08/1168163'],['ReliefWeb analysis, Apr 2026','https://reliefweb.int/report/lebanon/lebanon-crisis-situation-analysis-period-200426-260426']]},
+JOR:{
+ now:{en:'Jordan had about 309,000 registered Syrian refugees on 30 November 2026, down from 381,000 at the end of May. Not all of that fall is necessarily due to returns. Refugees from Iraq, Yemen and Sudan are also registered. UNHCR supports people who choose to go back but does not promote large-scale return.',
+  ko:'2026년 11월 30일 기준 요르단의 등록 시리아 난민은 약 30만 9천 명으로, 5월 말 38만 1천 명보다 줄었다. 다만 감소분이 모두 귀환은 아닐 수 있다. 이라크, 예멘, 수단 출신 난민도 등록되어 있다. UNHCR은 자발적 귀환을 지원하지만 대규모 귀환을 권장하지는 않는다.'},
+ year:{en:'Over 173,000 registered refugees went back to Syria from Jordan in 2025, peaking mid-year. The pace then slowed, with about 20,600 returns in the first five months of 2026. The caseload is shrinking, but those who remain still depend on access to work, health care and documents.',
+  ko:'2025년 한 해 요르단에서 시리아로 돌아간 등록 난민은 17만 3천 명이 넘었고, 귀환은 연중반에 정점을 찍었다. 이후 속도가 느려져 2026년 1~5월 귀환자는 약 2만 600명이었다. 난민 수는 줄고 있지만, 남은 이들에게는 일자리, 의료, 서류 접근이 여전히 중요하다.'},
+ src:[['UNHCR Jordan data','https://data.unhcr.org/en/country/jor'],['UNHCR returns update, Apr–May 2026','https://www.unhcr.org/sites/default/files/docs/default/2026-07/unhcr-returns-to-syria-regional-update-April-May-2026_0.pdf'],['UNHCR Jordan results 2025','https://www.unhcr.org/sites/default/files/2026-06/unhcr-annual-results-report-2025-jordan.pdf']]},
+YEM:{
+ now:{en:'Fighting has displaced more than 400,000 people inside Yemen since the start of August 2026, and about 6,000 have fled to Djibouti and Somalia. UNHCR fears new displacement could pass 800,000 by May 2027. The US$2.16 billion humanitarian plan for 2026 is only about 25% funded.',
+  ko:'2026년 8월 초 이후 교전으로 예멘 안에서 40만 명 넘게 피란했고, 약 6천 명이 지부티와 소말리아로 떠났다. UNHCR은 신규 피란민이 2027년 5월까지 80만 명을 넘을 수 있다고 우려한다. 21억 6천만 달러 규모의 2026년 인도적 지원 계획은 약 25%만 확보됐다.'},
+ year:{en:'The country entered 2026 with a collapse in aid funding and more than half the population projected to face crisis-level hunger. Over 5.2 million people were already displaced before large-scale fighting returned in August. More than 8,600 of the 9,400 refugees in Kharaz camp have since been forced to flee.',
+  ko:'예멘은 원조 재원이 급감하고 인구 절반 이상이 위기 수준의 식량불안을 겪을 것으로 전망되는 가운데 2026년을 맞았다. 8월 대규모 교전이 재개되기 전에도 520만 명 넘게 피란 상태였다. 이후 카라즈 난민캠프의 9,400명 중 8,600명 이상이 다시 피란했다.'},
+ src:[['UNHCR, 22 Dec 2026','https://www.unhcr.org/ie/news/press-releases/unhcr-seeks-urgent-new-funding-yemen-s-displacement-numbers-rapidly-soar'],['Saudi Gazette, 23 Dec 2026','https://saudigazette.com.sa/article/667168/world/un-refugee-agency-issues-urgent-yemen-appeal'],['WHO appeal 2026','https://reliefweb.int/report/yemen/yemen-who-health-emergency-appeal-2026']]},
+IRN:{
+ now:{en:'Iran is under a US naval blockade while the wider conflict remains unresolved. The IMF said on 10 December that seaborne oil exports had effectively stopped and inflation was above 80%. An influenza wave is straining a health system with 73 damaged hospitals and shortages of vaccines and medicines.',
+  ko:'분쟁이 해결되지 않은 가운데 이란은 미국의 해상 봉쇄를 받고 있다. IMF는 12월 10일 해상 원유 수출이 사실상 멈췄고 물가상승률이 80%를 넘는다고 밝혔다. 병원 73곳이 파손되고 백신과 의약품이 부족한 상황에서 독감까지 유행해 보건체계의 부담이 크다.'},
+ year:{en:'US and Israeli strikes began on 28 February 2026 and killed Supreme Leader Ali Khamenei. About 3.2 million people were temporarily displaced. A ceasefire took effect on 8 April, but US attacks resumed on 7 July and hit the power grid. The rial has lost about 60% of its value against the dollar in a year.',
+  ko:'2026년 2월 28일 미국과 이스라엘의 공습이 시작되어 최고지도자 알리 하메네이가 사망했다. 약 320만 명이 일시적으로 피란했다. 4월 8일 휴전이 발효됐으나 7월 7일 미국의 공격이 재개되어 전력망이 타격을 입었다. 리알화 가치는 1년 사이 달러 대비 약 60% 떨어졌다.'},
+ src:[['ACAPS Iran','https://www.acaps.org/en/countries/iran'],['AFP/Ahram, 10 Dec 2026','https://english.ahram.org.eg/News/585651.aspx'],['NPR/OPB, 29 Aug 2026','https://www.opb.org/article/2026/08/29/6-months-into-iran-war-iranian-regime-remains-entrenched/']]},
+SYR:{
+ now:{en:'Security has improved in many areas, but 15.6 million people need assistance. About 5.54 million remain internally displaced and some 3.8 million refugees are still in neighbouring countries. Housing, schools, health services and jobs are the main obstacles to lasting return.',
+  ko:'많은 지역에서 치안이 나아졌지만 1,560만 명이 지원을 필요로 한다. 약 554만 명이 여전히 국내실향민이고, 약 380만 명은 주변국에 난민으로 남아 있다. 주택, 학교, 보건 서비스, 일자리 부족이 안정적인 귀환을 가로막는 주된 요인이다.'},
+ year:{en:'Two years after the fall of the Assad government, nearly 4 million people have gone home: about 1.86 million from abroad and 2.11 million within Syria. Hostilities in Aleppo in January 2026 caused new displacement. UNHCR’s funding for the Syria situation dropped from US$789 million in 2024 to US$420 million in 2026.',
+  ko:'아사드 정권 붕괴 후 2년간 약 400만 명이 귀환했으며, 해외에서 약 186만 명, 국내에서 약 211만 명이 돌아왔다. 2026년 1월에는 알레포 교전으로 새로운 피란이 발생했다. UNHCR의 시리아 상황 대응 재원은 2024년 7억 8,900만 달러에서 2026년 4억 2,000만 달러로 줄었다.'},
+ src:[['UNHCR, 8 Dec 2026','https://www.unhcr.org/news/press-releases/unhcr-calls-sustained-support-nearly-4-million-syrians-return-home-two-years'],['UNRIC','https://unric.org/en/syrian-refugees-return-home-humanitarian-crisis/']]},
+PSE:{
+ now:{en:'In Gaza nearly 1.4 million people, 65% of the population, live in tents or makeshift shelters, and December storms have flooded hundreds of sites. OCHA reports continuing strikes and limits on the entry of supplies. In the West Bank, military operations, settler violence and demolitions continue to displace people.',
+  ko:'가자지구에서는 인구의 65%인 약 140만 명이 천막이나 임시 거처에서 지내며, 12월 폭풍우로 수백 곳이 침수됐다. OCHA는 공습이 계속되고 물자 반입도 제한되고 있다고 보고한다. 서안지구에서는 군사작전, 정착민 폭력, 주택 철거로 피란이 이어지고 있다.'},
+ year:{en:'A ceasefire has been in place since 10 October 2025, yet Gaza’s Ministry of Health reports 1,783 people killed since then. OCHA recorded peak levels of settler violence linked to the 2026 olive harvest. The US$4.06 billion appeal for 2026 was 35.5% funded in late November. The UN is asking for US$4.6 billion for 2027.',
+  ko:'2025년 10월 10일부터 휴전이 시행 중이지만, 가자 보건부는 이후 1,783명이 숨졌다고 집계했다. OCHA에 따르면 2026년 올리브 수확기의 정착민 폭력은 최고 수준이었다. 40억 6천만 달러 규모의 2026년 긴급 호소는 11월 말 35.5%만 확보됐고, 유엔은 2027년에 46억 달러를 요청했다.'},
+ src:[['OCHA, 17 Dec 2026','https://www.ochaopt.org/content/humanitarian-situation-report-17-december-2026'],['OCHA, 10 Dec 2026','https://www.ochaopt.org/content/humanitarian-situation-report-10-december-2026'],['OCHA, 26 Nov 2026','https://www.ochaopt.org/content/humanitarian-situation-report-26-november-2026'],['Al Jazeera, 22 Dec 2026','https://www.aljazeera.com/amp/news/2026/12/22/un-raises-palestinian-aid-appeal-as-israeli-barriers-hike-costs']]},
+ARM:{
+ limited:true,
+ now:{en:'Security has improved since hostilities with Azerbaijan ended, but the sources reviewed, which run to October, show no signed peace treaty. Azerbaijan wants Armenia to change its constitution first. Refugees from Nagorno-Karabakh report hostility and government pressure, and their long-term integration remains a sensitive issue.',
+  ko:'아제르바이잔과의 적대행위가 끝난 뒤 안보 상황은 나아졌지만, 10월까지의 자료에서는 평화조약 서명이 확인되지 않았다. 아제르바이잔은 아르메니아의 헌법 개정을 먼저 요구한다. 나고르노카라바흐 출신 난민은 혐오와 정부의 압박을 호소하고 있으며, 장기 정착은 여전히 민감한 문제다.'},
+ year:{en:'Prime Minister Nikol Pashinyan’s Civil Contract party won the 7 June 2026 election with 49.8%, which was seen as support for his peace agenda. Talks with Azerbaijan resumed afterwards, building on the text initialled in Washington in August 2025. Work also advanced on a planned US-backed transit route through southern Armenia.',
+  ko:'니콜 파시냔 총리의 시민계약당이 2026년 6월 7일 총선에서 49.8%로 승리했으며, 이는 그의 평화 노선에 대한 지지로 해석됐다. 이후 2025년 8월 워싱턴에서 가서명한 합의문을 바탕으로 아제르바이잔과 대화가 재개됐다. 미국이 지원하는 남부 통과 운송로 구상도 진전됐다.'},
+ src:[['Jamestown, 22 Jun 2026','https://jamestown.org/armenias-election-results-telling-for-azerbaijan-peace-process/'],['Carleton University, Aug 2026','https://carleton.ca/eetn/2026/armenia-after-the-2026-elections-promise-and-peril/'],['Foreign Policy, 2 Oct 2026','https://foreignpolicy.com/2026/10/02/pashinyan-karabakh-armenia-democracy-azerbaijan-refugees'],['Chatham House, 27 May 2026','https://www.chathamhouse.org/2026/05/armenias-election-voters-decide-pashinyans-peace-agenda']]},
+PNG:{
+ now:{en:'El Niño drought has left about 2 million people in urgent need, and the event has not yet peaked. In December the government and UN launched a US$33.4 million joint response plan running from November 2026 to April 2027. Recurring communal violence in the Highlands continues to displace people and limit access.',
+  ko:'엘니뇨 가뭄으로 약 200만 명이 긴급 지원을 필요로 하며, 엘니뇨는 아직 정점에 이르지 않았다. 정부와 유엔은 12월에 3,340만 달러 규모의 공동 대응계획(2026년 11월~2027년 4월)을 발표했다. 고지대에서는 반복되는 공동체 간 폭력으로 피란과 접근 제한이 이어지고 있다.'},
+ year:{en:'Conflict in Enga Province has changed from customary tribal fighting into sustained, more professional violence, according to an April 2026 analysis. Cyclone Maila prompted a Red Cross emergency operation the same month. The country also remains highly exposed to earthquakes, volcanic eruptions and landslides.',
+  ko:'2026년 4월 분석에 따르면 엥가주의 분쟁은 전통적 부족 싸움에서 지속적이고 전문화된 폭력으로 바뀌었다. 같은 달 사이클론 마일라로 적십자가 긴급 대응에 나섰다. 지진, 화산 폭발, 산사태에도 매우 취약하다.'},
+ src:[['Govt. PNG/UN, 17 Dec 2026','https://reliefweb.int/report/papua-new-guinea/papua-new-guinea-launches-us334-million-joint-sector-drought-response-plan-el-nino-pushes-2-million-urgent-need'],['CARE Enga analysis, Apr 2026','https://reliefweb.int/report/papua-new-guinea/enga-province-papua-new-guinea-conflict-and-context-analysis-april-2026'],['OCHA country profile, Mar 2026','https://reliefweb.int/report/papua-new-guinea/papua-new-guinea-country-profile-march-2026']]},
+TLS:{
+ limited:true,
+ now:{en:'Timor-Leste is stable and growing modestly, with inflation at 0.48% in July 2026. The economy still relies on the Petroleum Fund, which pays for most of the state budget. The World Bank warns that higher commodity prices and a severe El Niño could hurt growth and food supplies.',
+  ko:'동티모르는 대체로 안정적이며 완만하게 성장하고 있다. 2026년 7월 물가상승률은 0.48%였다. 다만 경제는 국가 예산의 대부분을 떠받치는 석유기금에 크게 의존한다. 세계은행은 원자재 가격 상승과 강한 엘니뇨가 성장과 식량 공급에 타격을 줄 수 있다고 경고한다.'},
+ year:{en:'The country became ASEAN’s 11th member on 26 October 2025 and has spent the past year adapting its rules and institutions. In April the ADB projected average growth of 4.0% for 2026 and 2027. Farming supports about half the population, yet poverty and structural food insecurity persist.',
+  ko:'2025년 10월 26일 아세안의 11번째 회원국이 된 뒤 1년간 제도 정비에 힘썼다. 4월 ADB는 2026~27년 평균 성장률을 4.0%로 전망했다. 인구의 약 절반이 농업에 의존하지만 빈곤과 구조적 식량불안이 계속되고 있다.'},
+ src:[['World Bank outlook, 2026','https://www.developmentaid.org/api/frontend/cms/file/2026/11/mpo-tls.pdf'],['ADB, 10 Apr 2026','https://www.adb.org/tet/news/timor-leste-economic-outlook-remains-stable-2026-and-2027-adb'],['RSIS, 23 Jun 2026','https://rsis.edu.sg/wp-content/uploads/2026/06/CO26135.pdf'],['JETRO, 12 Jun 2026','https://www.jetro.go.jp/biz/areareports/2026/0a2ee9287a5f871d.html'],['BTI country report','https://bti-project.org/en/reports/country-report/TLS']]},
+SLB:{
+ now:{en:'A nationwide meteorological drought linked to El Niño is affecting nine provinces. Communities report stressed crops, less food and lower incomes, and dry conditions are expected to last into 2027. An assessment in western Choiseul found that relief would depend mainly on small boats, manual handling and scarce fuel and storage.',
+  ko:'엘니뇨로 전국적인 기상 가뭄이 발생해 9개 주가 영향을 받고 있다. 주민들은 작황 악화, 식량 부족, 소득 감소를 호소하며, 건조한 날씨는 2027년까지 이어질 전망이다. 초이셀 서부 현장 평가에서는 구호 물자 전달이 소형 선박과 수작업에 의존하고 연료와 보관 시설 확인이 필요한 것으로 나타났다.'},
+ year:{en:'Tropical Cyclone Maila, one of the strongest storms to hit the country, reached Category 5 in April 2026 and affected about 120,000 people. A State of Disaster was declared for Western and Choiseul provinces on 10 April. Schools and services were disrupted for weeks, so the drought is reaching communities still recovering.',
+  ko:'솔로몬제도를 강타한 역대 최강급 사이클론 마일라가 2026년 4월 5등급까지 발달해 약 12만 명이 피해를 입었다. 4월 10일 웨스턴주와 초이셀주에 재난사태가 선포됐고, 학교와 기초 서비스가 몇 주간 차질을 빚었다. 가뭄은 아직 복구 중인 지역사회에 다시 부담을 주고 있다.'},
+ src:[['ReliefWeb: Pacific drought','https://reliefweb.int/disaster/dr-2026-000211-fji'],['Choiseul assessment, Nov 2026','https://reliefweb.int/report/solomon-islands/choiseul-logistics-and-access-assessment-field-assessment-29-october-5-november-2026-updated-16-november-2026'],['OCHA/PHT, 17 Apr 2026','https://reliefweb.int/report/solomon-islands/tropical-cyclone-maila-pacific-humanitarian-team-situation-report-no1-17-april-2026']]}
+};
+/* further sentences and sources, appended to the texts above */
+Object.entries({
+"GLOBAL": {
+"now": {
+"en": "The 20 countries are the origin of 10.02 million refugees, and UNHCR counts 15.95 million internally displaced people in nine of them (2025 data).",
+"ko": "20개국 출신 난민은 1,002만 명이며, UNHCR 통계상 이 중 9개국에 국내실향민 1,595만 명이 있다(2025년 자료)."
+},
+"year": {
+"en": "Politics also shifted: Guinea and the Central African Republic voted in December 2025, and Armenia and São Tomé and Príncipe in 2026.",
+"ko": "정치 일정도 이어져 기니와 중앙아프리카공화국은 2025년 12월, 아르메니아와 상투메프린시페는 2026년에 선거를 치렀다."
+},
+"src": []
+},
+"KEN": {
+"now": {
+"en": "In Moyale more than 15,000 people are staying in schools, churches and a hospital; food is the most urgent need, followed by water, shelter and sanitation.",
+"ko": "모얄레에서는 1만 5천 명 넘게 학교, 교회, 병원에 머물고 있으며, 식량이 가장 시급하고 식수, 거처, 위생이 뒤를 잇는다."
+},
+"year": {
+"en": "In July forecasters expected El Niño flooding on the scale of 2019 and 2023, when about 145,000 and 136,000 people were displaced.",
+"ko": "7월 전망에서는 약 14만 5천 명과 13만 6천 명이 피란했던 2019년, 2023년 수준의 엘니뇨 홍수가 예상됐다."
+},
+"src": []
+},
+"GIN": {
+"now": {
+"en": "Guinea scored 26 out of 100 in Transparency International’s 2025 Corruption Perceptions Index. FAO, WFP and IOM continue to report on food security and migration flows.",
+"ko": "2025년 국제투명성기구 부패인식지수는 100점 만점에 26점이었다. FAO, WFP, IOM이 식량안보와 이주 흐름을 계속 보고하고 있다."
+},
+"year": {
+"en": "About 6.77 million people were registered to vote. Amnesty International reported suspensions of parties and media, and enforced disappearances of critics.",
+"ko": "등록 유권자는 약 677만 명이었다. 국제앰네스티는 정당과 언론의 활동 정지, 비판 인사에 대한 강제실종을 보고했다."
+},
+"src": [
+[
+"Amnesty International",
+"https://www.amnesty.org/en/countries/africa/guinea/report-guinea/"
+]
+]
+},
+"SOM": {
+"now": {
+"en": "Families already uprooted by conflict and drought are the hardest hit by the loss of aid, and partners plan to ask for more money in 2027 than in 2026.",
+"ko": "분쟁과 가뭄으로 이미 피란한 가정이 지원 중단의 타격을 가장 크게 받고 있으며, 2027년 요청액은 2026년보다 늘어날 예정이다."
+},
+"year": {
+"en": "At least 120,000 people were displaced by drought between September and December 2025. UNICEF warned that acute malnutrition threatened 1.85 million children in 2026.",
+"ko": "2025년 9~12월에만 최소 12만 명이 가뭄으로 피란했다. UNICEF는 2026년 어린이 185만 명이 급성 영양실조 위험에 놓였다고 경고했다."
+},
+"src": [
+[
+"UN News, Dec 2025",
+"https://news.un.org/en/story/2025/12/1166654"
+],
+[
+"UNICEF appeal 2026",
+"https://reliefweb.int/report/somalia/humanitarian-action-children-2026-somalia"
+]
+]
+},
+"SSD": {
+"now": {
+"en": "An estimated 2.16 million children under five have or are expected to develop acute malnutrition through June. MSF has halted work in Pieri, Jonglei, because of insecurity.",
+"ko": "5세 미만 어린이 약 216만 명이 6월까지 급성 영양실조를 겪을 것으로 추산된다. 국경없는의사회는 치안 악화로 종글레이주 피에리에서 활동을 중단했다."
+},
+"year": {
+"en": "By May about 1.99 million people were internally displaced. In October, drone strikes on a market in disputed Abyei reportedly killed more than 220.",
+"ko": "5월 기준 국내실향민은 약 199만 명이었다. 10월에는 영유권 분쟁지인 아비에이의 시장이 드론 공격을 받아 220명 넘게 숨진 것으로 보도됐다."
+},
+"src": [
+[
+"MSF via ReliefWeb",
+"https://reliefweb.int/report/south-sudan/msf-halts-all-activities-pieri-jonglei-state-due-insecurity-and-threat-clashes"
+]
+]
+},
+"STP": {
+"now": {
+"en": "The programme also promises action on electricity, drinking water and farm output, and a move away from costly diesel power, but gives no costs or funding sources.",
+"ko": "정부 프로그램에는 전력, 식수, 농업 생산 확대와 비싼 디젤 발전에서 벗어나는 에너지 전환도 담겼지만, 비용과 재원은 제시되지 않았다."
+},
+"year": {
+"en": "About 142,000 people were eligible to vote. The IMF lists remoteness, small size, climate risk and a narrow export base as lasting constraints.",
+"ko": "유권자는 약 14만 2천 명이었다. IMF는 지리적 고립, 작은 경제 규모, 기후 위험, 좁은 수출 기반을 지속적인 제약으로 꼽는다."
+},
+"src": [
+[
+"IMF country report 2025",
+"https://www.imf.org/-/media/files/publications/cr/2025/english/1stpea2025004-source-pdf.pdf"
+]
+]
+},
+"BDI": {
+"now": {
+"en": "Most of the first arrivals were children, many without their parents. Protection, shelter, water, health care and food are the immediate needs.",
+"ko": "초기 도착자는 대부분 어린이였고 부모 없이 온 경우도 많았다. 보호, 거처, 식수, 의료, 식량 지원이 시급하다."
+},
+"year": {
+"en": "WFP had to cut refugee rations at the end of 2025, covering only about half of minimum food needs.",
+"ko": "WFP는 2025년 말 난민 배급을 줄여 최소 식량 수요의 절반가량만 충당했다."
+},
+"src": [
+[
+"WFP Burundi, Dec 2025",
+"https://docs.wfp.org/api/documents/WFP-0000171664/download"
+]
+]
+},
+"CAF": {
+"now": {
+"en": "Armed groups, military operations and crime all affect civilians and aid workers, and explosive devices are a growing threat. The response aims to reach 1.3 million of those in need.",
+"ko": "무장단체, 군사작전, 범죄가 민간인과 구호 인력에게 영향을 주고 있으며, 폭발물 위협도 커지고 있다. 대응 계획은 지원이 필요한 인구 중 130만 명을 목표로 한다."
+},
+"year": {
+"en": "At the end of 2025 more than 738,000 Central African refugees and asylum-seekers were still in neighbouring countries. UNHCR expected about 60,000 to return in 2026.",
+"ko": "2025년 말 중앙아프리카공화국 출신 난민과 비호신청자 73만 8천여 명이 주변국에 머물렀으며, UNHCR은 2026년 약 6만 명의 귀환을 예상했다."
+},
+"src": [
+[
+"UNHCR global report 2025",
+"https://www.unhcr.org/sites/default/files/2026-06/global-report-2025-situation-overview-central-african-republic.pdf"
+],
+[
+"UNHCR appeal 2026",
+"https://www.unhcr.org/sites/default/files/2025-12/Central%20Africa%20Republic%20situation%20overview%20-%20Global%20Appeal%202026.pdf"
+]
+]
+},
+"MLI": {
+"now": {
+"en": "By August Mali hosted about 221,300 Burkinabè and 78,500 Nigerien refugees; the Nigerien figure had more than doubled in a year.",
+"ko": "8월 기준 부르키나파소 난민 약 22만 1,300명, 니제르 난민 약 7만 8,500명이 머물렀으며, 니제르 난민은 1년 사이 두 배 넘게 늘었다."
+},
+"year": {
+"en": "Attacks in the Ségou region displaced nearly 4,000 people in early September and overwhelmed local reception centres.",
+"ko": "9월 초 세구주에서는 공격으로 약 4천 명이 피란해 지역 수용시설이 포화 상태가 됐다."
+},
+"src": []
+},
+"ZWE": {
+"now": {
+"en": "Refugees and asylum-seekers, mainly at the Tongogara settlement, also depend on aid; WFP assisted about 12,400 of them in December 2025.",
+"ko": "주로 통고가라 정착지에 머무는 난민과 비호신청자도 원조에 의존하며, WFP는 2025년 12월 이들 약 1만 2,400명을 지원했다."
+},
+"year": {
+"en": "For comparison, 7.1 million people lacked adequate food in December 2024. Low incomes and high prices still limit access even when harvests improve.",
+"ko": "참고로 2024년 12월에는 710만 명이 충분한 식량을 구하지 못했다. 수확이 나아져도 낮은 소득과 높은 물가가 식량 접근을 제한한다."
+},
+"src": [
+[
+"WFP annual report 2024",
+"https://docs.wfp.org/api/documents/WFP-0000165366/download"
+],
+[
+"FAO GIEWS",
+"https://www.fao.org/giews/countrybrief/country.jsp?code=ZWE&lang=en"
+]
+]
+},
+"COM": {
+"now": {
+"en": "Little new humanitarian information is being published: only three reports appeared on ReliefWeb in the past six months. Lack of reports does not mean lack of need.",
+"ko": "새로 나오는 인도적 정보가 적어 최근 6개월간 ReliefWeb에 올라온 보고서는 3건뿐이다. 보고가 없다고 해서 수요가 없다는 뜻은 아니다."
+},
+"year": {
+"en": "Preparedness has improved: a volcanic ash early action programme ran from April 2024 to April 2026, and a multi-hazard simulation was held in September 2025.",
+"ko": "대비 역량은 나아졌다. 화산재 조기 행동 사업이 2024년 4월부터 2026년 4월까지 진행됐고, 2025년 9월에는 복합재난 모의훈련이 열렸다."
+},
+"src": [
+[
+"IFRC volcanic ash report",
+"https://go-api.ifrc.org/api/DownloadFile/91324/MDRKM012 sEAP Final Report"
+],
+[
+"UNDRR",
+"https://www.undrr.org/quick/97283"
+]
+]
+},
+"LBN": {
+"now": {
+"en": "Displaced families outside collective shelters struggle with rent, food and medical costs, and farmers near the front line still cannot reach some of their land.",
+"ko": "집단 대피소 밖의 피란 가정은 임대료, 식비, 의료비를 감당하기 어렵고, 전선 인근 농민은 일부 농지에 여전히 접근하지 못한다."
+},
+"year": {
+"en": "By early June, 3,412 people had been killed. About 321,200 housing units were damaged or destroyed between October 2023 and June 2026.",
+"ko": "6월 초까지 3,412명이 숨졌다. 2023년 10월부터 2026년 6월까지 주택 약 32만 1,200채가 파손되거나 무너졌다."
+},
+"src": []
+},
+"JOR": {
+"now": {
+"en": "The registered population includes about 11,500 Iraqis, 5,900 Yemenis and 3,400 Sudanese. In March, 80% of refugees lived in host communities rather than camps.",
+"ko": "등록 인구에는 이라크인 약 1만 1,500명, 예멘인 5,900명, 수단인 3,400명이 포함된다. 3월 기준 난민의 80%는 캠프가 아닌 지역사회에 거주했다."
+},
+"year": {
+"en": "Across the region, an estimated 1.8 million Syrians had returned from neighbouring countries by the end of August 2026.",
+"ko": "지역 전체로는 2026년 8월 말까지 시리아인 약 180만 명이 주변국에서 돌아간 것으로 추산된다."
+},
+"src": [
+[
+"UNHCR Jordan, Feb–Mar 2026",
+"https://www.unhcr.org/sites/default/files/2026-06/jordan-operational-update-february-march-2026.pdf"
+],
+[
+"UNRIC",
+"https://unric.org/en/syrian-refugees-return-home-humanitarian-crisis/"
+]
+]
+},
+"YEM": {
+"now": {
+"en": "Fighting has destroyed roads and infrastructure, driven up fuel and food prices, and made it harder to cross front lines. Djibouti and Somalia are preparing for more arrivals.",
+"ko": "교전으로 도로와 기반시설이 파괴되고 연료와 생필품 가격이 급등했으며, 전선을 넘어 피하기도 어려워졌다. 지부티와 소말리아는 추가 유입에 대비하고 있다."
+},
+"year": {
+"en": "By early December rapid response teams had reached about 339,000 people affected by the escalation. WHO classes Yemen as a Grade 3 emergency, its highest level.",
+"ko": "12월 초까지 신속대응팀이 교전 피해자 약 33만 9천 명을 지원했다. WHO는 예멘을 최고 단계인 3급 비상사태로 분류한다."
+},
+"src": [
+[
+"UNICEF update 3, Dec 2026",
+"https://www.unicef.org/yemen/media/12821/file/UNICEF%20YCO%20Flash%20Update_-_November_December%202026%20.pdf.pdf"
+]
+]
+},
+"IRN": {
+"now": {
+"en": "Schools and universities in about half the country closed for more than a week in December to save energy. In a survey published on 7 December, 71% of adults reported worry the day before.",
+"ko": "12월에는 에너지를 아끼려고 전국 절반가량의 학교와 대학이 일주일 넘게 문을 닫았다. 12월 7일 발표된 조사에서 성인의 71%가 전날 걱정을 느꼈다고 답했다."
+},
+"year": {
+"en": "Iran also hosts more than 1.65 million refugees, and over 152,000 Afghans went back to Afghanistan between January and March.",
+"ko": "이란은 난민 165만 명 이상을 수용하고 있으며, 1~3월에 아프간인 15만 2천여 명이 아프가니스탄으로 돌아갔다."
+},
+"src": []
+},
+"SYR": {
+"now": {
+"en": "UNHCR stresses that returns must be voluntary, informed and safe, and that host countries still need support while refugees decide.",
+"ko": "UNHCR은 귀환이 자발적이고 충분한 정보에 근거하며 안전해야 하고, 난민이 결정을 내리는 동안 수용국 지원도 계속되어야 한다고 강조한다."
+},
+"year": {
+"en": "Large-scale return adds pressure on places where homes and services were damaged in nearly 14 years of war, which displaced more than 13 million people.",
+"ko": "약 14년의 전쟁으로 1,300만 명 넘게 피란했던 만큼, 대규모 귀환은 주택과 서비스가 파괴된 지역에 큰 부담을 주고 있다."
+},
+"src": []
+},
+"PSE": {
+"now": {
+"en": "In November only 8% of Gaza’s population could obtain cooking gas and 72% of surveyed households had trouble reaching markets. Respiratory infections are the most common reported disease.",
+"ko": "11월 가자 주민 중 취사용 가스를 구한 비율은 8%에 그쳤고, 조사 가구의 72%가 시장 이용에 어려움을 겪었다. 보고된 감염병은 호흡기 감염이 가장 많다."
+},
+"year": {
+"en": "UNICEF reported 381 children killed in Gaza since the ceasefire. West Bank unemployment stood at 28.1% in the third quarter of 2026, against 13% before October 2023.",
+"ko": "UNICEF는 휴전 이후 가자에서 어린이 381명이 숨졌다고 보고했다. 서안지구 실업률은 2026년 3분기 28.1%로, 2023년 10월 이전의 13%보다 크게 높다."
+},
+"src": []
+},
+"ARM": {
+"now": {
+"en": "Armenia has frozen its part in the Russian-led CSTO security alliance and is seeking closer ties with Europe and the United States.",
+"ko": "아르메니아는 러시아 주도의 집단안보조약기구(CSTO) 참여를 동결하고 유럽, 미국과의 관계 강화를 모색하고 있다."
+},
+"year": {
+"en": "Türkiye’s president congratulated Pashinyan for the first time, a sign of easing relations. Analysts also reported heavy Russian disinformation during the campaign.",
+"ko": "튀르키예 대통령이 처음으로 파시냔 총리에게 축하를 전해 관계 완화의 신호로 읽혔다. 선거 기간에는 러시아의 허위정보 공세가 거셌다는 분석도 나왔다."
+},
+"src": [
+[
+"IFRI, 5 Jun 2026",
+"https://www.ifri.org/sites/default/files/2026-06/ifri_zolyan_armenia_upcoming_election_2026.pdf"
+]
+]
+},
+"PNG": {
+"now": {
+"en": "Water, food and health are the main concerns in the drought. World Vision has started emergency water, sanitation and early action support for more than 23,000 people.",
+"ko": "가뭄으로 식수, 식량, 보건이 주된 과제다. 월드비전은 2만 3천여 명을 대상으로 긴급 식수·위생 및 조기 대응 지원을 시작했다."
+},
+"year": {
+"en": "In the Highlands, fighting around Kumbal had displaced about 1,310 people by September 2025, and most did not plan to return until conditions improved. A magnitude 6.6 earthquake shook Morobe in October 2025.",
+"ko": "고지대 쿰발 일대에서는 2025년 9월까지 충돌로 약 1,310명이 피란했고, 대부분 상황이 나아질 때까지 돌아가지 않겠다고 했다. 2025년 10월에는 모로베주에서 규모 6.6 지진이 발생했다."
+},
+"src": [
+[
+"UN DMT, Sep 2025",
+"https://reliefweb.int/report/papua-new-guinea/papua-new-guinea-disaster-management-team-humanitarian-update-30-september-2025"
+],
+[
+"World Vision, Dec 2026",
+"https://reliefweb.int/report/papua-new-guinea/world-vision-mobilises-emergency-wash-and-anticipatory-response-over-23000-people-el-nino-threatens-millions-papua-new-guinea"
+],
+[
+"ACAPS PNG",
+"https://www.acaps.org/en/countries/papua-new-guinea"
+]
+]
+},
+"TLS": {
+"now": {
+"en": "The Petroleum Fund covers more than 80% of the annual budget, non-oil exports are small, and much of domestic demand is met by imports.",
+"ko": "석유기금이 연간 예산의 80% 이상을 충당하고, 비석유 수출은 적으며, 국내 수요의 상당 부분을 수입에 의존한다."
+},
+"year": {
+"en": "ASEAN entry is expected to help most through trade, investment and cooperation on food security and disaster risk, but the gains depend on faster reform.",
+"ko": "아세안 가입은 무역, 투자, 식량안보와 재난 대응 협력에 도움이 될 것으로 기대되지만, 성과는 개혁 속도에 달려 있다."
+},
+"src": [
+[
+"WFP Timor-Leste",
+"https://docs.wfp.org/api/documents/WFP-0000172886/download"
+]
+]
+},
+"SLB": {
+"now": {
+"en": "Moli’s pier was unusable when assessed, so goods were landed on the shore. Tide and swell are likely to slow deliveries.",
+"ko": "평가 당시 몰리 부두는 사용할 수 없어 물자를 해안에서 직접 옮겨야 했고, 조수와 너울도 전달 속도를 늦출 수 있다."
+},
+"year": {
+"en": "The government approved SBD 10 million in emergency support. Unexploded Second World War ordnance added to the danger for storm-hit communities.",
+"ko": "정부는 긴급 지원금 1천만 솔로몬제도달러를 승인했다. 2차 세계대전 때 남은 불발탄도 피해 지역의 위험을 키웠다."
+},
+"src": [
+[
+"Solomon Islands updates",
+"https://response.reliefweb.int/pacific-region/solomon-islands"
+],
+[
+"UN News, May 2026",
+"https://news.un.org/en/story/2026/05/1167485"
+]
+]
+}
+}).forEach(([k,x])=>{const s=SUMMARIES[k];['now','year'].forEach(p=>['en','ko'].forEach(l=>{s[p][l]+=' '+x[p][l]}));s.src.push(...x.src)});
+const SUM_UI={
+ en:{title:'Situation summary',now:'Current situation',year:'Past 12 months',src:'Sources',limited:'Few recent reports found',old:'May be out of date',
+  note:d=>`As of ${d}. Written with AI assistance from the sources listed; not live and not an official KOICA position. Check the sources before citing.`},
+ ko:{title:'상황 요약',now:'현재 상황',year:'지난 1년',src:'출처',limited:'최근 자료가 적음',old:'오래된 내용일 수 있음',
+  note:d=>`${d} 기준. 위 출처를 바탕으로 AI의 도움을 받아 작성했으며, 실시간 정보나 KOICA의 공식 입장이 아닙니다. 인용 전에 출처를 확인하세요.`}
+};
+let sumLang='en';
+try{if(localStorage.getItem('sumLang')==='ko')sumLang='ko'}catch(e){}
+function renderSummary(){
+  const box=byId(currentCountry?'country-situation':'global-situation');
+  const s=SUMMARIES[currentCountry?currentCountry.wb:'GLOBAL'],t=SUM_UI[sumLang];
+  if(!s){box.innerHTML='';return}
+  const stale=(Date.now()-Date.parse(SUMMARY_DATE))/864e5>60;
+  const who=currentCountry?(sumLang==='ko'?KO_NAME[currentCountry.wb]:currentCountry.name):(sumLang==='ko'?'20개국 포트폴리오':'20-country portfolio');
+  box.innerHTML=`<section class="sit" lang="${sumLang}">
+    <div class="sit-head"><h2>${t.title} — ${who}</h2>
+      ${stale?`<span class="flag">${t.old}</span>`:''}${s.limited?`<span class="flag">${t.limited}</span>`:''}
+      <div class="sit-lang" role="group" aria-label="Summary language">${[['en','English'],['ko','한국어']].map(([k,l])=>`<button type="button" lang="${k}" aria-pressed="${sumLang===k}" onclick="setSumLang('${k}')">${l}</button>`).join('')}</div></div>
+    <div class="sit-body"><div><h3>${t.now}</h3><p>${esc(s.now[sumLang])}</p></div><div><h3>${t.year}</h3><p>${esc(s.year[sumLang])}</p></div></div>
+    <div class="sit-foot"><p>${t.src}: ${s.src.map(([l,u])=>`<a href="${esc(encodeURI(decodeURI(u)))}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}</p><p>${t.note(SUMMARY_DATE)}</p></div></section>`;
+}
+function setSumLang(l){sumLang=l;try{localStorage.setItem('sumLang',l)}catch(e){}renderSummary()}
+
+/* ══ TRENDS, COMPARISON, CSV, BRIEF ══ */
+const TREND_FROM=2015;
+const KO_NAME={KEN:'케냐',GIN:'기니',SOM:'소말리아',SSD:'남수단',STP:'상투메프린시페',BDI:'부룬디',CAF:'중앙아프리카공화국',MLI:'말리',ZWE:'짐바브웨',COM:'코모로',LBN:'레바논',JOR:'요르단',YEM:'예멘',IRN:'이란',SYR:'시리아',PSE:'팔레스타인',ARM:'아르메니아',PNG:'파푸아뉴기니',TLS:'동티모르',SLB:'솔로몬제도'};
+/* One list drives the charts, the table, the CSV and the brief. u = UNHCR column, wb = World Bank code */
+const MEASURES=[
+  {id:'refugees',u:0,en:'Refugees (by origin)',ko:'난민 (출신국 기준)',unit:'people',trend:1,table:1,brief:1,chart:1},
+  {id:'idps',u:1,en:'IDPs',ko:'국내실향민',unit:'people',trend:1,table:1,brief:1,chart:1},
+  {id:'population',wb:'SP.POP.TOTL',en:'Population',ko:'인구',unit:'people',table:1,brief:1},
+  {id:'water',wb:'SH.H2O.BASW.ZS',en:'Basic drinking water',ko:'기초 식수 이용률',unit:'% of population',trend:1,table:1,brief:1,chart:1},
+  {id:'sanitation',wb:'SH.STA.BASS.ZS',en:'Basic sanitation',ko:'기초 위생시설 이용률',unit:'% of population',trend:1,table:1,brief:1},
+  {id:'electricity',wb:'EG.ELC.ACCS.ZS',en:'Electricity access',ko:'전력 접근률',unit:'% of population',trend:1,table:1,brief:1},
+  {id:'gdp_pc',wb:'NY.GDP.PCAP.CD',en:'GDP per capita',ko:'1인당 GDP',unit:'current US$',trend:1,table:1,brief:1},
+  {id:'hospital_beds',wb:'SH.MED.BEDS.ZS',en:'Hospital beds per 1,000',ko:'인구 1천 명당 병상',unit:'per 1,000 people',brief:1},
+  {id:'primary_enrolment',wb:'SE.PRM.ENRR',en:'Primary enrolment (gross)',ko:'초등 총취학률',unit:'% gross',brief:1},
+  {id:'gov_effectiveness',wb:'GOV_WGI_GE_EST',en:'Government effectiveness',ko:'정부 효과성',unit:'score, about -2.5 to +2.5',trend:1,table:1,brief:1},
+  {id:'political_stability',wb:'GOV_WGI_PV_EST',en:'Political stability',ko:'정치적 안정성',unit:'score, about -2.5 to +2.5',trend:1,table:1,brief:1,chart:1},
+  {id:'corruption_control',wb:'GOV_WGI_CC_EST',en:'Control of corruption',ko:'부패 통제',unit:'score, about -2.5 to +2.5',brief:1},
+  {id:'rule_of_law',wb:'GOV_WGI_RL_EST',en:'Rule of law',ko:'법치',unit:'score, about -2.5 to +2.5',brief:1}
+];
+const fmtM=(m,v)=>m.wb?fmtWB(m.wb,v):fmt(v);
+/* a UNHCR IDP figure of 0 means "no figure", see unhcrFigures() */
+const cleanU=(col,v)=>isNum(v)&&!(col===1&&v===0)?v:null;
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+
+function fetchWBSeries(code){
+  return cached('wbs:'+code,async()=>{
+    try{
+      const d=await getJSON(`https://api.worldbank.org/v2/country/${COUNTRIES.map(c=>c.wb).join(';')}/indicator/${code}?format=json&date=${TREND_FROM}:${THIS_YEAR}&per_page=1000`);
+      if(!Array.isArray(d)||!Array.isArray(d[1])||d[0]?.pages>1)throw new Error('Unexpected response');
+      const rows={};
+      d[1].forEach(i=>{if(isNum(i.value))(rows[i.countryiso3code]=rows[i.countryiso3code]||{})[+i.date]=i.value});
+      return{ok:true,rows,seen:[...new Set(d[1].map(i=>i.countryiso3code))]};
+    }catch(e){return{ok:false}}
+  });
+}
+/* → {ok, rows:{ISO3:{year:value}}}; UNHCR stops at the last year with all 20 countries */
+async function series(m){
+  if(m.wb)return fetchWBSeries(m.wb);
+  const u=await fetchUNHCR();
+  if(!u.years)return{ok:false};
+  const rows={};
+  Object.keys(u.years).map(Number).filter(y=>y<=u.year).forEach(y=>COUNTRIES.forEach(c=>{
+    const v=cleanU(m.u,u.years[y][c.wb]?.[m.u]);if(v!=null)(rows[c.wb]=rows[c.wb]||{})[y]=v;
+  }));
+  return{ok:true,rows};
+}
+/* → {ok, rows:{ISO3:{value,year}}} */
+async function latest(m){
+  if(m.wb)return fetchWB(m.wb);
+  const u=await fetchUNHCR(),rows={};
+  COUNTRIES.forEach(c=>{const v=cleanU(m.u,u.rows[c.wb]?.[m.u]);if(v!=null)rows[c.wb]={value:v,year:u.year}});
+  return{ok:true,rows};
+}
+/* one line per measure: a country, or the portfolio (sum for people, median otherwise) */
+function trendPoints(m,s,country){
+  if(country)return Object.entries(s.rows[country.wb]||{}).map(([y,v])=>({y:+y,v})).sort((a,b)=>a.y-b.y);
+  const by={};
+  Object.values(s.rows).forEach(r=>Object.entries(r).forEach(([y,v])=>(by[y]=by[y]||[]).push(v)));
+  const sum=!m.wb;
+  return Object.entries(by).filter(([,a])=>m.u===1||a.length>=18).map(([y,a])=>({y:+y,v:sum?a.reduce((p,q)=>p+q,0):median(a),n:a.length})).sort((a,b)=>a.y-b.y);
+}
+const trendBasis=(m,c)=>c?'':!m.wb?'Total of reporting countries':'Median of 18 or more countries';
+
+/* small line chart; its data is also in the table below the charts and in the CSV */
+// published scores can fall outside the nominal -2.5 to +2.5 range
+const wgiDomain=pts=>[Math.min(-2.5,d3.min(pts,p=>p.v)),Math.max(2.5,d3.max(pts,p=>p.v))];
+function lineChart(m,pts,label){
+  const W=280,H=128,L=40,R=10,T=10,B=20,wgi=WGI.includes(m.wb),pct=/^%/.test(m.unit);
+  const x=d3.scaleLinear([TREND_FROM,Math.max(THIS_YEAR-1,pts[pts.length-1].y)],[L,W-R]);
+  const y=d3.scaleLinear(wgi?wgiDomain(pts):pct?[0,Math.max(100,d3.max(pts,p=>p.v))]:[0,d3.max(pts,p=>p.v)*1.05||1],[H-B,T]);
+  const ticks=wgi?[-2.5,0,2.5]:pct?[0,50,100]:y.ticks(3);
+  const tf=v=>wgi?String(v):pct?v+'%':d3.format('~s')(v).replace('G','B');
+  // a missing year breaks the line instead of being drawn across
+  let d='';pts.forEach((p,i)=>{d+=(i&&p.y===pts[i-1].y+1?'L':'M')+x(p.y).toFixed(1)+','+y(p.v).toFixed(1)});
+  const lone=pts.filter((p,i)=>(i===0||pts[i-1].y!==p.y-1)&&(i===pts.length-1||pts[i+1].y!==p.y+1));
+  const e=pts[pts.length-1],[x0,x1]=x.domain();
+  return`<svg class="tr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}: ${pts.map(p=>p.y+' '+fmtM(m,p.v)).join(', ')}" data-m="${m.id}">
+    ${ticks.map(t=>`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" class="tr-grid${t===0?' z':''}"/><text x="${L-5}" y="${y(t)+3}" text-anchor="end">${tf(t)}</text>`).join('')}
+    <text x="${L}" y="${H-5}">${x0}</text><text x="${W-R}" y="${H-5}" text-anchor="end">${x1}</text>
+    <path d="${d}" class="tr-line"/>${lone.map(p=>`<circle cx="${x(p.y)}" cy="${y(p.v)}" r="2" class="tr-dot"/>`).join('')}
+    <circle cx="${x(e.y)}" cy="${y(e.v)}" r="4" class="tr-dot"/>
+    <g class="tr-hover" style="display:none"><line y1="${T}" y2="${H-B}" class="tr-cross"/><circle r="4.5" class="tr-dot"/></g></svg>`;
+}
+function wireChart(svg,m,pts){
+  const tip=byId('tooltip'),g=svg.querySelector('.tr-hover');
+  const xs=d3.scaleLinear([TREND_FROM,Math.max(THIS_YEAR-1,pts[pts.length-1].y)],[40,270]);
+  const wgi=WGI.includes(m.wb),pct=/^%/.test(m.unit),mx=d3.max(pts,p=>p.v);
+  const ys=d3.scaleLinear(wgi?wgiDomain(pts):pct?[0,Math.max(100,mx)]:[0,mx*1.05||1],[108,10]);
+  svg.addEventListener('pointermove',ev=>{
+    const r=svg.getBoundingClientRect(),yr=xs.invert((ev.clientX-r.left)/r.width*280);
+    const p=pts.reduce((a,b)=>Math.abs(b.y-yr)<Math.abs(a.y-yr)?b:a);
+    g.style.display='';g.querySelector('line').setAttribute('x1',xs(p.y));g.querySelector('line').setAttribute('x2',xs(p.y));
+    g.querySelector('circle').setAttribute('cx',xs(p.y));g.querySelector('circle').setAttribute('cy',ys(p.v));
+    tip.innerHTML=`<strong>${esc(fmtM(m,p.v))}</strong><br>${p.y}${p.n?` · ${p.n} countries`:''}`;
+    tip.style.opacity='1';tip.style.left=Math.min(ev.clientX+12,innerWidth-150)+'px';tip.style.top=(ev.clientY-44)+'px';
+  });
+  svg.addEventListener('pointerleave',()=>{g.style.display='none';tip.style.opacity='0'});
+}
+
+async function fillTrends(country,live){
+  const box=byId(country?'country-trends':'global-trends');
+  if(box.dataset.key!==(country?.wb||'all')){box.innerHTML='<section class="panel"><div class="panel-head"><h2>Trends</h2></div><div class="feed-msg">Loading trends…</div></section>'}
+  const ms=MEASURES.filter(m=>m.trend),ss=await Promise.all(ms.map(series));
+  if(!live())return;
+  box.dataset.key=country?.wb||'all';
+  const data=ms.map((m,i)=>({m,ok:ss[i].ok,pts:ss[i].ok?trendPoints(m,ss[i],country):[]}));
+  const years=[...new Set(data.flatMap(d=>d.pts.map(p=>p.y)))].sort((a,b)=>b-a);
+  box.innerHTML=`<section class="panel"><div class="panel-head"><h2>Trends since ${TREND_FROM} — ${esc(country?country.name:'20-country portfolio')}</h2></div>
+    <div class="tr-grid-box">${data.map(({m,ok,pts})=>{
+      const a=pts[0],z=pts[pts.length-1];
+      return`<figure class="tr"><figcaption><strong>${m.en}</strong><span>${m.unit}${country?'':' · '+trendBasis(m,country)}</span></figcaption>
+      ${pts.length>1?lineChart(m,pts,m.en)+`<p>${a.y}: ${fmtM(m,a.v)} → <strong>${z.y}: ${fmtM(m,z.v)}</strong></p>`
+        :`<div class="tr-none">${!ok?'Source unavailable':pts.length?`Only one year reported: ${fmtM(m,z.v)} (${z.y})`:country?'Not reported':'Fewer than 18 countries reported in each year'}</div>`}</figure>`}).join('')}</div>
+    <details class="tr-table"><summary>Show these figures as a table</summary><div class="scroll"><table class="dt"><thead><tr><th scope="col">Year</th>${data.map(d=>`<th scope="col">${d.m.en}</th>`).join('')}</tr></thead>
+      <tbody>${years.map(y=>`<tr><th scope="row">${y}</th>${data.map(d=>{const p=d.pts.find(q=>q.y===y);return`<td>${p?fmtM(d.m,p.v):'–'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></details>
+    <p class="panel-note">Sources: UNHCR (displacement), World Bank (all others). Gaps mean no figure for that year. ${country?'':'The IDP total can move because the number of reporting countries changes. '}Governance scores are perception-based; small changes may not be meaningful.</p></section>`;
+  data.forEach(({m,pts})=>{const s=box.querySelector(`svg[data-m="${m.id}"]`);if(s)wireChart(s,m,pts)});
+}
+
+let sortBy='refugees',sortDir=-1;
+async function fillCompare(live){
+  const box=byId('global-compare');
+  const ms=MEASURES.filter(m=>m.table),[ls,fl]=await Promise.all([Promise.all(ms.map(latest)),dataFlags()]);
+  if(!live())return;
+  const mark=(m,c)=>{const t=fl.filter(f=>f.current&&f.id===m.id&&f.iso===c.wb).map(f=>f.en).join('; ');return t?`<span class="mk" role="img" title="${esc(t)}" aria-label="To review: ${esc(t)}">!</span>`:''};
+  const val=(i,c)=>ls[i].ok?ls[i].rows[c.wb]:null;
+  const draw=()=>{
+    const k=ms.findIndex(m=>m.id===sortBy);
+    const list=[...COUNTRIES].sort((a,b)=>{
+      if(k<0)return a.name.localeCompare(b.name)*sortDir;
+      const p=val(k,a)?.value,q=val(k,b)?.value;
+      return p==null&&q==null?0:p==null?1:q==null?-1:(p-q)*sortDir;
+    });
+    const th=(id,l,u)=>`<th scope="col" aria-sort="${sortBy===id?(sortDir>0?'ascending':'descending'):'none'}"><button type="button" data-s="${id}">${l}<span aria-hidden="true">${sortBy===id?(sortDir>0?' ▲':' ▼'):''}</span>${u?`<small>${u}</small>`:''}</button></th>`;
+    const span=ms.map((m,i)=>{const ys=ls[i].ok?Object.values(ls[i].rows).map(r=>r.year):[];return ys.length?yearSpan(ys):'unavailable'});
+    box.innerHTML=`<section class="panel"><div class="panel-head"><h2>Compare the 20 countries</h2><span class="map-hint">Select a heading to sort, a country to open it</span></div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Country comparison table"><table class="dt cmp"><thead><tr>${th('name','Country','')}${ms.map((m,i)=>th(m.id,m.en,span[i])).join('')}</tr></thead>
+      <tbody>${list.map(c=>`<tr><th scope="row"><button type="button" data-c="${c.wb}">${c.name}</button></th>${ms.map((m,i)=>{const r=val(i,c);return`<td>${mark(m,c)}${r?fmtM(m,r.value)+(span[i].includes('–')?`<small>${r.year}</small>`:''):'<span class="nr">not reported</span>'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="panel-note">Sources: UNHCR and World Bank, latest value for each country. Years are under each heading, or under the value where countries differ. Refugee figures exclude Palestine refugees under UNRWA’s mandate. <span class="mk">!</span> marks a value to review; see Data checks below.</p></section>`;
+    box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{
+      const id=b.dataset.s;if(sortBy===id)sortDir*=-1;else{sortBy=id;sortDir=id==='name'?1:-1}
+      const sl=box.querySelector('.scroll').scrollLeft;draw();box.querySelector('.scroll').scrollLeft=sl;box.querySelector(`[data-s="${id}"]`).focus({preventScroll:true});
+    });
+    box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{showCountry(COUNTRIES.find(c=>c.wb===b.dataset.c));scrollTo(0,0)});
+  };
+  draw();
+}
+
+async function withButton(btn,label,fn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent=label;
+  try{await fn()}catch(e){console.error(e);alert('This could not be prepared. Please refresh the data and try again.')}
+  finally{btn.disabled=false;btn.textContent=old}
+}
+
+/* CSV: one row per country, indicator and year */
+async function buildCSV(country){
+  const list=country?[country]:COUNTRIES;
+  const [ls,ss,u,fl]=await Promise.all([Promise.all(MEASURES.map(latest)),Promise.all(MEASURES.map(series)),fetchUNHCR(),dataFlags()]);
+  const q=v=>/[",\n]/.test(v=String(v??''))?`"${v.replace(/"/g,'""')}"`:v;
+  const out=[['country','iso3','indicator','unit','year','value','latest','status','source','source_code','retrieved','data_checks']];
+  list.forEach(c=>MEASURES.forEach((m,i)=>{
+    const L=ls[i].ok?ls[i].rows[c.wb]:null,pts={...(ss[i].ok?ss[i].rows[c.wb]:{})};
+    if(L)pts[L.year]=L.value;
+    const snap=!m.wb&&u.how!=='live';
+    const base=y=>[c.name,c.wb,m.en,m.unit,y];
+    const ck=y=>fl.filter(f=>f.id===m.id&&(f.iso===c.wb||f.iso==null)&&(f.year==null||f.year===y)).map(f=>f.rule).join(' ');
+    const tail=[m.wb?'World Bank':'UNHCR',m.wb||['refugees','idps'][m.u]+' (by country of origin)',snap?UNHCR_SNAPSHOT.retrieved:today()];
+    if(!Object.keys(pts).length)out.push([...base(''),'','',ls[i].ok?'not reported':'source unavailable',...tail,ck(null)]);
+    else Object.keys(pts).map(Number).sort((a,b)=>a-b).forEach(y=>out.push([...base(y),pts[y],y===L?.year?'yes':'no','ok',...tail,ck(y)]));
+  }));
+  return'\ufeff'+out.map(r=>r.map(q).join(',')).join('\r\n');   // BOM so Excel reads accents
+}
+function downloadCSV(btn){
+  const c=currentCountry;
+  return withButton(btn,'Preparing…',async()=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([await buildCSV(c)],{type:'text/csv;charset=utf-8'}));
+    a.download=`FCV_${c?c.wb:'20-countries'}_${today()}.csv`;
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  });
+}
+
+/* Brief: fills a print-only page, then opens the browser's print window (choose "Save as PDF") */
+const BR={
+ en:{t:'Country brief',tg:'Portfolio brief',k:'Key figures',ind:'Indicator',val:'Value',yr:'Year',s:'Source',tr:'Trends since '+TREND_FROM,rep:'Latest reports (ReliefWeb)',nr:'not reported',un:'unavailable',made:'Prepared',ck:'Automated checks, to review:',ckn:n=>`${n} latest values were flagged. See “Data checks” on the website.`,
+   note:'Figures come from third-party public sources and are not verified by KOICA. Missing data does not mean absence of need. The situation summary was written with AI assistance; check the sources before citing.',tot:'total',med:'median',of:'countries'},
+ ko:{t:'국가 브리프',tg:'포트폴리오 브리프',k:'주요 지표',ind:'지표',val:'값',yr:'기준연도',s:'출처',tr:TREND_FROM+'년 이후 추세',rep:'최근 보고서 (ReliefWeb)',nr:'미보고',un:'이용 불가',made:'작성일',ck:'자동 검증에서 확인이 필요한 값:',ckn:n=>`최신 값 ${n}건에 표시가 있음. 웹사이트의 “Data checks” 참고.`,
+   note:'수치는 제3자 공개 자료이며 KOICA가 검증한 것이 아닙니다. 자료가 없다고 해서 수요가 없다는 뜻은 아닙니다. 상황 요약은 AI의 도움을 받아 작성했으므로 인용 전에 출처를 확인하세요.',tot:'합계',med:'중앙값',of:'개국'}};
+async function buildBrief(c){
+  const t=BR[sumLang],ko=sumLang==='ko',s=SUMMARIES[c?c.wb:'GLOBAL'],su=SUM_UI[sumLang];
+  const ms=MEASURES.filter(m=>m.brief),ch=MEASURES.filter(m=>m.chart);
+  const [ls,ss,fl,rw]=await Promise.all([Promise.all(ms.map(latest)),Promise.all(ch.map(series)),dataFlags(),gasGet({source:'reliefweb',rw:c?c.rw:''})]);
+  const rows=ms.map((m,i)=>{
+    const src=m.wb?'World Bank':'UNHCR';
+    if(!ls[i].ok)return[m[sumLang],t.un,'',src];
+    if(c){const r=ls[i].rows[c.wb];return[m[sumLang],r?fmtM(m,r.value):t.nr,r?r.year:'',src]}
+    const rs=Object.values(ls[i].rows);if(!rs.length)return[m[sumLang],t.un,'',src];
+    const sum=m.unit==='people',v=rs.map(r=>r.value),n=ko?`${rs.length}${t.of}`:`${rs.length} ${t.of}`;
+    return[m[sumLang],`${fmtM(m,sum?v.reduce((a,b)=>a+b,0):median(v))} (${sum?t.tot:t.med}, ${n})`,yearSpan(rs.map(r=>r.year)),src];
+  });
+  const ck=flagsFor(fl,c).filter(f=>f.current);
+  const name=c?(ko?KO_NAME[c.wb]:c.name):(ko?'20개국 포트폴리오':'20-country portfolio');
+  const items=rw.ok&&Array.isArray(rw.data.items)?rw.data.items.slice(0,5):[];
+  byId('brief').lang=sumLang;
+  byId('brief').innerHTML=`<header><p>KOICA FCV Program · ${c?t.t:t.tg}</p><h1>${name}</h1><p>${t.made} ${today()}</p></header>
+    <section class="b-sum"><div><h2>${su.now}</h2><p>${esc(s.now[sumLang])}</p></div><div><h2>${su.year}</h2><p>${esc(s.year[sumLang])}</p></div></section>
+    <section><h2>${t.k}</h2><table><thead><tr>${[t.ind,t.val,t.yr,t.s].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>${ck.length?`<p class="b-ck"><strong>${t.ck}</strong> ${c?ck.slice(0,4).map(f=>esc(f[sumLang])).join(' · ')+(ck.length>4?` · +${ck.length-4}`:''):t.ckn(ck.length)}</p>`:''}</section>
+    <section class="b-tr"><h2>${t.tr}</h2><div>${ch.map((m,i)=>{const p=ss[i].ok?trendPoints(m,ss[i],c):[];return`<figure><figcaption>${m[sumLang]}</figcaption>${p.length>1?lineChart(m,p,m.en):`<p>${ss[i].ok?t.nr:t.un}</p>`}</figure>`}).join('')}</div></section>
+    ${items.length?`<section><h2>${t.rep}</h2><ul>${items.map(i=>`<li><a href="${safeUrl(i.url)}">${esc(i.title)}</a></li>`).join('')}</ul></section>`:''}
+    <footer><p>${su.src}: ${s.src.map(([l,u])=>`<a href="${esc(encodeURI(decodeURI(u)))}">${esc(l)}</a>`).join(' · ')} (${SUMMARY_DATE})</p><p>${t.note}</p></footer>`;
+  return name;
+}
+function printBrief(btn){
+  const c=currentCountry;
+  return withButton(btn,'Preparing…',async()=>{
+    await buildBrief(c);
+    const old=document.title;document.title=`FCV_brief_${c?c.wb:'portfolio'}_${today()}`;
+    document.body.classList.add('briefing');
+    const done=()=>{document.body.classList.remove('briefing');document.title=old};
+    addEventListener('afterprint',done,{once:true});
+    window.print();
+  });
+}
+
+/* ══ DATA CHECKS ══ shared by the website and the daily archive (snapshot.mjs).
+   Input: one entry per indicator
+     {id, ok, saved?, seen:[ISO3], series:{ISO3:{year:value}}, zeros:{ISO3:[year]}, latest:{ISO3:{value,year}}}
+   Output: flags {rule, level, iso, id, year, current, en, ko}
+     level 'fault'  = the data probably reached us wrongly
+     level 'review' = unusual or old; may well be real
+   A pass means "nothing unusual found". It does not prove that the source is right. */
+const CHECK_LIMITS={staleYears:5,peopleRatio:2,peopleMin:10000,gdpRatio:1.5,pctPoints:15,score:1};
+const CHECK_RULES=[
+  {id:'source',en:'Source answered',ko:'자료원 응답',how:'Each indicator was received from its source today'},
+  {id:'coverage',en:'All countries present',ko:'국가 누락',how:'All 20 countries are in the answer, even when their value is empty'},
+  {id:'range',en:'Possible value',ko:'가능한 값의 범위',how:'Shares are 0–100%, scores −3.5 to +3.5, counts not negative'},
+  {id:'stale',en:'Recent enough',ko:'자료의 나이',how:`The latest value is at most ${CHECK_LIMITS.staleYears} years old`},
+  {id:'jump',en:'No sudden change',ko:'급격한 변화',how:'People: doubled or halved in a year. GDP: up by half or down by a third. Shares: 15 points. Scores: 1 point'},
+  {id:'zero',en:'Zero is not a gap',ko:'0과 미보고 구분',how:'An IDP figure does not turn into 0, which UNHCR also uses for “no figure”'},
+  {id:'cross',en:'Fits the population',ko:'인구와의 비교',how:'Refugees plus IDPs do not exceed the population'}
+];
+const checkKind=m=>/^%/.test(m.unit)?'pct':/^score/.test(m.unit)?'score':m.id==='gdp_pc'?'gdp':m.unit==='people'?'people':'other';
+function runChecks(data,measures,countries,thisYear){
+  const flags=[],L=CHECK_LIMITS,num=v=>Math.abs(v)>=1000?Math.round(v).toLocaleString('en-US'):String(+v.toFixed(2));
+  const D=Object.fromEntries(data.map(d=>[d.id,d]));
+  measures.forEach(m=>{
+    const d=D[m.id];if(!d)return;
+    const add=(rule,level,iso,year,en,ko)=>flags.push({rule,level,iso,id:m.id,year,current:year==null||year===d.latest?.[iso]?.year,en:`${m.en}: ${en}`,ko:`${m.ko}: ${ko}`});
+    if(d.saved)add('source','fault',null,null,'the source did not answer; a saved copy is shown','자료원이 응답하지 않아 저장해 둔 값을 표시함');
+    if(!d.ok){add('source','fault',null,null,'the source did not answer','자료원이 응답하지 않음');return}
+    if(d.seen)countries.filter(c=>!d.seen.includes(c.wb)).forEach(c=>add('coverage','fault',c.wb,null,'country missing from the source’s answer','자료원의 응답에서 국가가 빠짐'));
+    const kind=checkKind(m);
+    countries.forEach(({wb:iso})=>{
+      const s={...(d.series[iso]||{})},last=d.latest[iso];
+      if(last)s[last.year]=last.value;
+      const ys=Object.keys(s).map(Number).sort((a,b)=>a-b);
+      ys.forEach(y=>{
+        const v=s[y],hi=m.id==='primary_enrolment'?200:kind==='pct'?100:kind==='score'?3.5:Infinity,lo=kind==='score'?-3.5:0;
+        if(!Number.isFinite(v)||v<lo-1e-9||v>hi+1e-6)add('range','fault',iso,y,`${num(v)} in ${y} is outside the possible range`,`${y}년 값 ${num(v)}이(가) 가능한 범위를 벗어남`);
+        const p=s[y-1];if(p==null)return;
+        const big=(r,min)=>Math.max(v,p)>=min&&(Math.min(v,p)<=0||Math.max(v,p)/Math.min(v,p)>=r);
+        const jump=kind==='pct'?Math.abs(v-p)>=L.pctPoints:kind==='score'?Math.abs(v-p)>=L.score:kind==='people'?big(L.peopleRatio,L.peopleMin):kind==='gdp'?big(L.gdpRatio,0):false;
+        if(jump)add('jump','review',iso,y,`large change, ${num(p)} in ${y-1} to ${num(v)} in ${y}`,`급격한 변화, ${y-1}년 ${num(p)} → ${y}년 ${num(v)}`);
+      });
+      if(last&&thisYear-last.year>L.staleYears)add('stale','review',iso,last.year,`latest value is from ${last.year}`,`최신 값이 ${last.year}년 자료임`);
+      (d.zeros?.[iso]||[]).forEach(y=>{if(s[y-1]>0){
+        add('zero','review',iso,y,`${num(s[y-1])} in ${y-1}, then 0 in ${y}; treated as not reported`,`${y-1}년 ${num(s[y-1])} → ${y}년 0; 미보고로 처리함`);
+        if(y===d.zeroYear)flags[flags.length-1].current=true;
+      }});
+    });
+  });
+  const R=D.refugees,I=D.idps,P=D.population;
+  if(R?.ok&&I?.ok&&P?.ok)countries.forEach(({wb:iso})=>{
+    const p=P.latest[iso]?.value,t=(R.latest[iso]?.value||0)+(I.latest[iso]?.value||0);
+    if(p&&t>p)flags.push({rule:'cross',level:'fault',iso,id:'population',year:P.latest[iso].year,current:true,
+      en:`Refugees plus IDPs (${num(t)}) exceed the population (${num(p)})`,ko:`난민과 국내실향민의 합(${num(t)})이 인구(${num(p)})보다 많음`});
+  });
+  return flags;
+}
+/* ══ CHECKS ON SCREEN AND THE DAILY ARCHIVE ══ */
+const REPO='kimx4804-cloud/KM-RECAP';
+const ARCHIVE=`https://raw.githubusercontent.com/${REPO}/main/data/`;
+function dataFlags(){
+  return cached('flags',async()=>{
+    const u=await fetchUNHCR();
+    const data=await Promise.all(MEASURES.map(async m=>{
+      const [s,l]=await Promise.all([series(m),latest(m)]);
+      const d={id:m.id,ok:l.ok&&(m.wb?s.ok:true),series:s.ok?s.rows:{},latest:l.ok?l.rows:{},zeros:{}};
+      if(m.wb){d.seen=s.seen;return d}
+      if(!u.years)return{...d,saved:true};
+      d.seen=Object.keys(u.years[u.year]);d.zeroYear=u.year;
+      if(m.u===1)COUNTRIES.forEach(c=>{d.zeros[c.wb]=Object.keys(u.years).map(Number).filter(y=>y<=u.year&&u.years[y][c.wb]?.[1]===0)});
+      return d;
+    }));
+    return runChecks(data,MEASURES,COUNTRIES,THIS_YEAR);
+  });
+}
+const flagsFor=(fl,c)=>c?fl.filter(f=>f.iso===c.wb||f.iso==null):fl;
+const archiveStatus=()=>cached('archive',()=>getJSON(ARCHIVE+'status.json',9000).catch(()=>null));
+const nameOf=iso=>COUNTRIES.find(c=>c.wb===iso)?.name||'All countries';
+async function fillChecks(country,live){
+  const box=byId(country?'country-checks':'global-checks'),key=country?.wb||'all';
+  if(box.dataset.key!==key)box.innerHTML='<section class="panel"><div class="panel-head"><h2>Data checks</h2></div><div class="feed-msg">Checking the data…</div></section>';
+  const [all,a]=await Promise.all([dataFlags(),archiveStatus()]);
+  if(!live())return;
+  box.dataset.key=key;
+  const fl=flagsFor(all,country),cur=fl.filter(f=>f.current),past=fl.filter(f=>!f.current),faults=cur.filter(f=>f.level==='fault').length,rev=cur.length-faults;
+  const li=f=>`<li>${country?'':`<strong>${esc(nameOf(f.iso))}</strong> · `}${esc(f.en)}</li>`;
+  const more=(t,list,html)=>list.length?`<details class="tr-table"><summary>${t} (${list.length})</summary><ul class="ck-list">${list.map(html).join('')}</ul></details>`:'';
+  const id=new Map(MEASURES.map(m=>[m.id,m])),rv=(a?.changes?.recent||[]).filter(r=>!country||r.iso===country.wb);
+  const v=(r,x)=>x==null?'no value':id.has(r.id)?fmtM(id.get(r.id),x):x;
+  const stop=a?Math.floor((Date.now()-Date.parse(a.lastRun))/864e5):0;
+  box.innerHTML=`<section class="panel"><div class="panel-head"><h2>Data checks — ${esc(country?country.name:'20 countries')}</h2>
+      <span class="map-hint">${faults?`${faults} possible fault${faults>1?'s':''} · `:''}${rev?`${rev} latest value${rev>1?'s':''} to review`:'no unusual latest values'}</span></div>
+    <div class="scroll"><table class="dt ck"><thead><tr><th scope="col">Check</th><th scope="col">What is tested</th><th scope="col">Latest values</th><th scope="col">Earlier years</th></tr></thead><tbody>
+    ${CHECK_RULES.map(r=>{const c=cur.filter(f=>f.rule===r.id),p=past.filter(f=>f.rule===r.id).length,bad=c.some(f=>f.level==='fault');
+      return`<tr><th scope="row">${r.en}</th><td>${r.how}</td><td><span class="ck-s ${bad?'bad':c.length?'rev':'ok'}">${bad?`✕ ${c.length} possible fault${c.length>1?'s':''}`:c.length?`! ${c.length} to review`:'✓ Passed'}</span></td><td>${p||'–'}</td></tr>`}).join('')}</tbody></table></div>
+    ${more('Latest values to look at',cur,li)}${more('Earlier years to look at',past,li)}
+    ${more('Figures changed by the source since the archive began',rv,r=>`<li>${country?'':`<strong>${esc(nameOf(r.iso))}</strong> · `}${esc(id.get(r.id)?.en||r.id)} ${esc(r.year)}: ${esc(v(r,r.from))} → ${esc(v(r,r.to))} <small>seen ${esc(r.date)}</small></li>`)}
+    <p class="panel-note">A flag means “look at this”, not “this is wrong”: conflict can really double displacement in a year. A pass means nothing unusual was found, not that the source is right.<br>
+    ${a?`Daily archive: ${esc(a.values)} values, kept since ${esc(a.firstDay)}, last saved ${esc(a.lastRun.slice(0,10))}${stop>2?` <strong>(no new copy for ${stop} days)</strong>`:''}. <a href="https://github.com/${REPO}/tree/main/data" target="_blank" rel="noopener">Open the archive</a>`:'Daily archive: not started, or not reachable now.'}</p></section>`;
+}
+
+/* ══ LOAD A VIEW (country=null → portfolio) ══ */
+async function loadView(country){
+  const token=++viewToken;
+  const live=()=>token===viewToken;
+  const P=country?'cm':'gm';
+  const box=country?'country-indicators':'global-indicators';
+  const feed=byId(country?'country-feed':'global-feed');
+  const summary=byId(country?'country-summary-box':'rw-summary-box');
+
+  document.querySelectorAll(`#${country?'country':'global'}-metrics .mc`).forEach(c=>{
+    c.classList.add('loading');
+    c.querySelector('.mc-val').textContent='—';
+    c.querySelector('.mc-val').classList.remove('is-msg');
+    c.querySelector('.mc-sub').textContent='Loading…';
+    c.querySelector('.wb-detail-extras')?.remove();
+  });
+  feed.innerHTML='<div class="feed-msg">Loading reports…</div>';
+  summary.style.display='none';
+
+  if(country){
+    byId('ch-name').textContent=country.name;
+    byId('ch-region').textContent=country.region+' · KOICA FCV target country';
+    byId('country-feed-title').textContent=`Latest reports — ${country.name}`;
+    byId('ch-links').innerHTML=[
+      ['ReliefWeb',`https://reliefweb.int/country/${country.wb.toLowerCase()}`],
+      ['UNHCR data',`https://data.unhcr.org/en/country/${country.wb.toLowerCase()}`],
+      ['World Bank',`https://data.worldbank.org/country/${country.wb}`],
+      ['ACLED','https://acleddata.com/']
+    ].map(([l,u])=>`<a class="hero-link" href="${u}" target="_blank" rel="noopener">↗ ${l}</a>`).join('');
+  }
+  setMC(P+'-food',{val:'Not connected',sub:'Use IPC, WFP or FEWS NET directly',state:1});
+  setMC(P+'-conflict',{val:'Withheld',sub:'ACLED totals are being checked',state:1});
+
+  await Promise.all([
+    fillUNHCR(country,P,live),
+    fillPopulation(country,P,live),
+    fillReliefWeb(country,P,feed,summary,live),
+    fillIndicators(country,box,live),
+    fillTrends(country,live),
+    country?null:fillCompare(live),
+    fillChecks(country,live)
+  ]);
+}
+
+/* UNHCR numbers for one country or the 20-country total. A zero for IDPs usually means
+   "no figure in UNHCR statistics", so it is never presented as "no displacement". */
+function unhcrFigures(u,country){
+  const pick=idx=>{
+    if(country){const v=u.rows[country.wb]?.[idx];return isNum(v)?v:null}
+    const vs=COUNTRIES.map(c=>u.rows[c.wb]?.[idx]).filter(isNum);
+    return vs.length?vs.reduce((a,b)=>a+b,0):null;
+  };
+  const add=(a,b)=>a==null&&b==null?null:(a||0)+(b||0);
+  return{
+    refugees:pick(0),idps:pick(1),returnees:add(pick(2),pick(3)),
+    idpCountries:COUNTRIES.filter(c=>u.rows[c.wb]?.[1]>0).length
+  };
+}
+async function fillUNHCR(country,P,live){
+  const u=await fetchUNHCR();if(!live())return;
+  const f=unhcrFigures(u,country),src=`UNHCR ${u.year} · ${u.how}`;
+  let refSub=country?src:`${N} countries of origin · ${src}`;
+  if(country?.wb==='PSE')refSub+=' · excludes refugees under UNRWA’s mandate';
+  // newer figures exist for some countries only: shown as an extra, never as the headline
+  const ny=country&&u.years?Object.keys(u.years).map(Number).filter(y=>y>u.year&&u.years[y][country.wb]).sort((a,b)=>b-a)[0]:null;
+  const extra=i=>{const v=ny?u.years[ny][country.wb][i]:null;return isNum(v)&&v>0?` · ${ny} partial-year figure: ${fmt(v)}`:''};
+  setMC(P+'-refugees',{val:fmt(f.refugees),sub:refSub+extra(0)});
+  if(country&&!f.idps)setMC(P+'-idps',{val:'Not reported',sub:`No IDP figure in UNHCR ${u.year}; check IOM DTM / IDMC`+extra(1),state:1});
+  else setMC(P+'-idps',{val:fmt(f.idps),sub:country?src+extra(1):`Reported in ${f.idpCountries} of ${N} countries · ${src}`});
+}
+
+async function fillPopulation(country,P,live){
+  const extras=country?['SH.H2O.BASW.ZS','SH.STA.BASS.ZS','EG.ELC.ACCS.ZS','NY.GDP.PCAP.CD']:[];
+  const [pop,...ex]=await Promise.all(['SP.POP.TOTL',...extras].map(fetchWB));
+  if(!live())return;
+  const id=P+'-population';
+  if(!pop.ok){setMC(id,{val:'Unavailable',sub:'World Bank request failed',state:1});return}
+  if(country){
+    const r=pop.rows[country.wb];
+    if(!r){setMC(id,{val:'Not reported',sub:'World Bank',state:1});return}
+    setMC(id,{val:fmt(r.value),sub:`World Bank ${r.year}`});
+    const labels=['Basic water access','Basic sanitation','Electricity','GDP per capita'];
+    const lines=ex.map((e,i)=>{const v=e.ok&&e.rows[country.wb];return v?`${labels[i]}: ${fmtWB(extras[i],v.value)} (${v.year})`:null}).filter(Boolean);
+    const card=byId(id);card.querySelector('.wb-detail-extras')?.remove();
+    if(lines.length)card.querySelector('.mc-sub').insertAdjacentHTML('afterend',`<div class="wb-detail-extras">${lines.join('<br>')}</div>`);
+  }else{
+    const rs=Object.values(pop.rows);
+    setMC(id,{val:fmt(rs.reduce((a,r)=>a+r.value,0)),sub:`${rs.length} of ${N} countries · World Bank ${yearSpan(rs.map(r=>r.year))}`});
+  }
+}
+
+async function fillReliefWeb(country,P,feed,summary,live){
+  const rw=country?country.rw:'';
+  const r=await gasGet({source:'reliefweb',rw});if(!live())return;
+  const page=country?`https://reliefweb.int/country/${country.wb.toLowerCase()}`:'https://reliefweb.int/updates';
+  const box=country?'country-indicators':'global-indicators';
+  if(!r.ok||!Array.isArray(r.data.items)){
+    setMC(P+'-reports',{val:'Unavailable',sub:'ReliefWeb request failed',state:1});
+    setLive('rw-count',box,UNAVAILABLE);
+    feed.innerHTML=`<div class="feed-msg">ReliefWeb could not be loaded. <a href="${page}" target="_blank" rel="noopener" style="color:var(--accent)">↗ Open ReliefWeb</a></div>`;
+    return;
+  }
+  const items=r.data.items,total=isNum(r.data.total)?r.data.total:items.length;
+  setMC(P+'-reports',{val:fmt(total),sub:`${country?'':N+' countries · '}last 6 months · ReliefWeb`});
+  setLive('rw-count',box,liveVal(fmt(total),`last 6 months · ReliefWeb${country?'':` · ${N} countries`}`));
+  renderFeed(feed,items);
+  if(!items.length)return;
+  // not awaited: the summary is slow and must not hold up the rest of the page
+  gasGet({source:'rw-summary',rw}).then(s=>{
+    if(!live()||!s.ok||!s.data.summary)return;
+    summary.innerHTML=`<div class="ai-tag">AI-generated from the report list · may contain errors · open the reports before citing</div>${esc(s.data.summary)}`;
+    summary.style.display='block';
+  });
+}
+
+async function fillIndicators(country,box,live){
+  const put=(k,h)=>{if(live())setLive(k,box,h)};
+  Object.entries(WITHHELD).forEach(([k,why])=>{const i=why.indexOf(/^Withheld/.test(why)?':':'.');put(k,liveMsg(why.slice(0,i),why.slice(i+1).trim()))});
+
+  const wb=[...new Set(INDICATORS.filter(i=>i.wb).map(i=>i.wb))].map(async code=>{
+    const d=await fetchWB(code);
+    if(!d.ok)return put(code,UNAVAILABLE);
+    if(country){
+      const r=d.rows[country.wb];
+      return put(code,r?liveVal(fmtWB(code,r.value),`${r.year} · World Bank`,oldFlag(r.year)):NOT_REPORTED);
+    }
+    const rs=Object.values(d.rows);
+    if(!rs.length)return put(code,UNAVAILABLE);
+    const vals=rs.map(r=>r.value),span=yearSpan(rs.map(r=>r.year));
+    const isPop=code==='SP.POP.TOTL';
+    put(code,liveVal(fmtWB(code,isPop?vals.reduce((a,b)=>a+b,0):median(vals)),`${isPop?'total':'median'} · ${rs.length} of ${N} countries · World Bank ${span}`));
+  });
+
+  const unhcr=fetchUNHCR().then(u=>{
+    const f=unhcrFigures(u,country),meta=`${u.year} · UNHCR · ${country?'':N+' countries · '}${u.how}`;
+    put('unhcr-refugees',liveVal(fmt(f.refugees),meta));
+    const noIdp=liveMsg('Not reported',`no IDP figure in UNHCR ${u.year}; this does not mean no displacement`);
+    put('unhcr-idps',country&&!f.idps?noIdp:liveVal(fmt(f.idps),meta));
+    put('unhcr-returnees',!f.returnees?liveMsg('None recorded',`in UNHCR ${u.year}; coverage varies`):liveVal(fmt(f.returnees),`returned refugees + returned IDPs · ${meta}`));
+  });
+
+  await Promise.all([...wb,unhcr,fillProxyCards(country,put)]);
+}
+
+async function fillProxyCards(country,put){
+  const gdacs=gasGet(country?{source:'gdacs',country:country.wb}:{source:'gdacs'}).then(r=>{
+    if(!r.ok||!isNum(r.data.total)){put('gdacs-events',UNAVAILABLE);put('gdacs-severity',UNAVAILABLE);return}
+    const v=r.data,ev=v.recentEvents?.[0];
+    put('gdacs-events',v.total?liveVal(fmt(v.total),`events in the feed · GDACS · red ${v.red||0}, orange ${v.orange||0}`,'Period not verified; not a 12-month total'):liveMsg('None in the feed','the feed may cover only recent events; check GDACS'));
+    put('gdacs-severity',ev?liveVal(`${ev.level} · ${ev.name}`,`${ev.date} · ${ev.country} · GDACS`):liveMsg('None in the feed','check GDACS'));
+  });
+  if(!country){['hdx-needs','inform-risk','ndgain-vuln','ndgain-ready'].forEach(k=>put(k,PICK));return gdacs}
+  const q=source=>gasGet({source,country:country.wb});
+  const inRange=(v,a,b)=>isNum(v)&&v>=a&&v<=b;
+  return Promise.all([gdacs,
+    q('hdx-needs').then(r=>put('hdx-needs',!r.ok?UNAVAILABLE:isNum(r.data.pin)&&r.data.pin>0?liveVal(fmt(r.data.pin),'people in need · HDX HAPI'):NOT_REPORTED)),
+    q('inform').then(r=>{const s=r.ok&&r.data.score!=null?Number(r.data.score):null;put('inform-risk',!r.ok?UNAVAILABLE:inRange(s,0,10)?liveVal(s.toFixed(1),`${r.data.year||'year not given'} · INFORM Risk (0–10)`):NOT_REPORTED)}),
+    q('ndgain').then(r=>[['ndgain-vuln','vulnerability'],['ndgain-ready','readiness']].forEach(([k,f])=>
+      // this proxy returns nulls for every field when it fails, so a null is not proof of missing data
+      put(k,r.ok&&inRange(r.data[f],0,1)?liveVal(r.data[f].toFixed(2),`${r.data.year||'year not given'} · ND-GAIN (0–1)`):UNAVAILABLE)))
+  ]);
+}
+
+/* ══ VIEW SWITCHING ══ */
+function showView(c){
+  currentView=c?'country':'global';currentCountry=c;
+  byId('map-head-title').textContent=c?`${c.name} · ${c.region}`:'KOICA FCV country portfolio';
+  byId('view-global').classList.toggle('active',!c);
+  byId('view-country').classList.toggle('active',!!c);
+  byId('view-badge').textContent=c?c.name:'Global';
+  byId('topbar-title').textContent=c?`${c.name} · ${c.region}`:'Portfolio overview — 20 FCV target countries';
+  byId('btn-global').classList.toggle('active',!c);
+  renderCountryTags(allCountries);
+  highlightMap();
+  renderIndicators(c?'country-indicators':'global-indicators');
+  renderSummary();
+  return loadView(c);
+}
+const showGlobal=()=>showView(null);
+const showCountry=c=>showView(c);
+
+function refreshData(){
+  const btn=byId('refresh-btn');
+  cache.clear();
+  btn.classList.add('spinning');btn.textContent='↻ Refreshing…';
+  loadView(currentCountry).finally(()=>{btn.classList.remove('spinning');btn.textContent='↻ Refresh data'});
+}
+
+function setDomain(d,btn){
+  currentDomain=d;
+  document.querySelectorAll('.sb-sec .nav-btn').forEach(b=>{if(b.id!=='btn-global')b.classList.remove('active')});
+  btn.classList.add('active');
+  renderIndicators(currentCountry?'country-indicators':'global-indicators');
+  loadView(currentCountry);            // served from cache
+}
+
+/* ══ COUNTRY TAGS ══ */
+function renderCountryTags(list){
+  let html='';
+  [...new Set(list.map(c=>c.region))].forEach(region=>{
+    html+=`<div class="ctag-region">${region}</div>`;
+    list.filter(c=>c.region===region).forEach(c=>{
+      html+=`<button type="button" class="ctag ${currentCountry===c?'active':''}" onclick="showCountry(COUNTRIES.find(x=>x.iso==='${c.iso}'))">${c.name}</button>`;
+    });
+  });
+  byId('ctags').innerHTML=html||'<div class="ctag-region">No match</div>';
+}
+function searchCountry(val){
+  const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const q=plain(val.trim());
+  allCountries=COUNTRIES.filter(c=>[c.name,c.wb,c.rw.replace(/-/g,' ')].some(s=>plain(s).includes(q)));
+  renderCountryTags(allCountries);
+}
+
+/* ══ MAP ══ */
+let zoomB,svgSel,mapG;
+const isoOf=d=>String(d.id).padStart(3,'0');
+const countryOf=d=>COUNTRIES.find(c=>c.iso===isoOf(d));
+function initMap(){
+  const svg=d3.select('#world-map');svgSel=svg;
+  const W=document.querySelector('.map-wrap').clientWidth-2,H=260;
+  svg.attr('viewBox',`0 0 ${W} ${H}`).attr('width',W).attr('height',H).style('cursor','grab');
+  const path=d3.geoPath(d3.geoNaturalEarth1().scale(W/6.4).translate([W/2,H/2]));
+  const tip=byId('tooltip');
+  mapG=svg.append('g');
+  zoomB=d3.zoom().scaleExtent([1,14]).on('zoom',e=>{
+    mapG.attr('transform',e.transform);
+    mapG.selectAll('circle').attr('r',4.5/e.transform.k).attr('stroke-width',1/e.transform.k);
+    mapG.selectAll('path').attr('stroke-width',.5/e.transform.k);
+  });
+  svg.call(zoomB).on('dblclick.zoom',null);
+  const wire=sel=>sel.attr('data-iso',isoOf)
+    .style('cursor',d=>countryOf(d)?'pointer':null)
+    .on('mousemove',(event,d)=>{
+      const c=countryOf(d);if(!c)return;
+      tip.style.opacity='1';tip.style.left=(event.clientX+12)+'px';tip.style.top=(event.clientY-34)+'px';
+      tip.innerHTML=`<strong>${c.name}</strong><br><span style="color:var(--text2);font-size:10px">${c.region}</span>`;
+    })
+    .on('mouseleave',()=>{tip.style.opacity='0'})
+    .on('click',(event,d)=>{const c=countryOf(d);if(c)showCountry(c)});
+  // 50m map: the 110m version has no Comoros or São Tomé & Príncipe
+  d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(world=>{
+    const feats=topojson.feature(world,world.objects.countries).features;
+    wire(mapG.selectAll('path').data(feats).join('path').attr('d',path).attr('stroke','#fff').attr('stroke-width',.5));
+    // countries too small to see or click get a dot
+    const small=feats.filter(d=>{if(!countryOf(d))return false;const[[a,b],[c,e]]=path.bounds(d);return(c-a)*(e-b)<60});
+    wire(mapG.selectAll('circle').data(small).join('circle').attr('r',4.5).attr('stroke','#fff').attr('stroke-width',1)
+      .attr('cx',d=>path.centroid(d)[0]).attr('cy',d=>path.centroid(d)[1]));
+    highlightMap();
+  }).catch(()=>{svg.append('text').attr('x',W/2).attr('y',H/2).attr('text-anchor','middle').attr('fill','#556070').attr('font-size',12).text('Map unavailable — use the country list')});
+}
+function zoomMap(f){svgSel&&zoomB&&svgSel.transition().duration(280).call(zoomB.scaleBy,f)}
+function resetZoom(){svgSel&&zoomB&&svgSel.transition().duration(380).call(zoomB.transform,d3.zoomIdentity)}
+function highlightMap(){
+  d3.selectAll('#world-map path,#world-map circle').attr('fill',d=>{
+    const c=countryOf(d);return!c?'#d0d8e4':c===currentCountry?'#f0a500':'#1a6fd4';
+  });
+}
+
+/* ══ INIT ══ */
+initMap();
+showGlobal();
+</script>
+</body>
+</html>
