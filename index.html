@@ -1181,7 +1181,7 @@ function renderSummary(){
   const stale=(Date.now()-Date.parse(SUMMARY_DATE))/864e5>60;
   const who=currentCountry?(sumLang==='ko'?KO_NAME[currentCountry.wb]:currentCountry.name):(sumLang==='ko'?'20개국 포트폴리오':'20-country portfolio');
   const refs=(s.src||[]).map(([label,url],i)=>({label,url,n:i+1}));
-  const markers=refs.map(r=>`<a class="sum-cite" href="#sum-ref-${r.n}" aria-label="Reference ${r.n}">[${r.n}]</a>`).join(' ');
+  const markers=refs.map(r=>`<a class="sum-cite" href="#sum-ref-${r.n}" aria-label="Reference ${r.n}" onclick="this.closest('.sit').querySelector('.sum-references').open=true">[${r.n}]</a>`).join(' ');
   const refList=refs.length?`<details class="sum-references"><summary>References (${refs.length})</summary><ol>${refs.map(r=>`<li id="sum-ref-${r.n}"><a href="${esc(encodeURI(decodeURI(r.url)))}" target="_blank" rel="noopener">${esc(r.label)}</a></li>`).join('')}</ol><p class="sum-ref-note">These are the sources currently attached to this summary. The source-to-sentence mapping has not yet been independently checked.</p></details>`:'<p>No source links are recorded for this summary.</p>';
   box.innerHTML=`<section class="sit" lang="${sumLang}">
     <div class="sit-head"><h2>${t.title} — ${who}</h2>
@@ -1190,13 +1190,21 @@ function renderSummary(){
     <div class="sit-body"><div><h3>${t.now}</h3><p data-summary-text="now">${esc(s.now[sumLang]||s.now.en)} ${markers}</p></div><div><h3>${t.year}</h3><p data-summary-text="year">${esc(s.year[sumLang]||s.year.en)} ${markers}</p></div></div>
     <div class="sit-foot"><p><a href="https://github.com/kimx4804-cloud/KM-RECAP/tree/main/data/snapshots" target="_blank" rel="noopener">See past situations / daily data snapshots</a> — archived indicator data, not narrative reports.</p>${refList}<p>${t.note(SUMMARY_DATE)}</p></div></section>`;
 }
+function restoreSummaryCites(el){
+  const data=SUMMARIES[currentCountry?currentCountry.wb:'GLOBAL'];
+  (data?.src||[]).forEach((r,i)=>{
+    const a=document.createElement('a');a.className='sum-cite';a.href='#sum-ref-'+(i+1);a.textContent='['+(i+1)+']';a.setAttribute('aria-label','Reference '+(i+1));
+    a.onclick=function(){const refs=this.closest('.sit')?.querySelector('.sum-references');if(refs)refs.open=true};
+    el.append(' ',a);
+  });
+}
 async function setSumLang(l){
   if(!SUM_UI[l])return;sumLang=l;try{localStorage.setItem('sumLang',l)}catch(e){}renderSummary();
   if(!['en','ko'].includes(l)){const box=byId(currentCountry?'country-situation':'global-situation'),data=SUMMARIES[currentCountry?currentCountry.wb:'GLOBAL'];
     for(const key of ['now','year']){const el=box.querySelector(`[data-summary-text="${key}"]`),source=data?.[key]?.en||data?.[key]?.ko||'';if(!el||!source)continue;
       try{const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(l==='zh'?'zh-CN':l)+'&dt=t&q='+encodeURIComponent(source),response=await fetch(url);if(!response.ok)throw Error();
-        const out=await response.json(),translated=(out[0]||[]).map(x=>x[0]).join('');if(translated&&sumLang===l&&el.isConnected)el.textContent=translated;
-      }catch(e){if(el.isConnected)el.textContent=source+' (translation unavailable)'}
+        const out=await response.json(),translated=(out[0]||[]).map(x=>x[0]).join('');if(translated&&sumLang===l&&el.isConnected){el.textContent=translated;restoreSummaryCites(el)}
+      }catch(e){if(el.isConnected){el.textContent=source+' (translation unavailable)';restoreSummaryCites(el)}}
     }
   }
 }
