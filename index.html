@@ -588,17 +588,49 @@ async function getJSON(url,ms=20000){
 }
 
 /* ══ SOURCES — each returns {ok:true,…} or {ok:false,error} ══ */
+/* When the World Bank is slow or down, the last copy from the daily archive is shown, with its date.
+   data/log.csv says on which day each indicator was last really received. */
+const WB_WAIT=12000;
+const WB_SAVED={retrieved:'2027-01-01',   // the two indicators the archive does not hold
+  'SN.ITK.MSFI.ZS':{ARM:[2024,7.1],BDI:[2024,70.8],CAF:[2022,88.1],COM:[2023,79.7],IRN:[2024,37.7],KEN:[2024,71.7],LBN:[2024,44.3],MLI:[2024,20.6],PNG:[2019,57.3],PSE:[2022,27.4],SSD:[2024,88.8],STP:[2022,54.6],TLS:[2021,53.7],YEM:[2024,74.4],ZWE:[2024,70.1]},
+  'VC.BTL.DETH':{ARM:[2023,20],BDI:[2024,19],CAF:[2024,177],COM:[1997,56],GIN:[2001,430],IRN:[2024,123],JOR:[2024,3],KEN:[2024,66],LBN:[2024,4335],MLI:[2024,1008],PNG:[1996,78],SLB:[1992,2],SOM:[2024,2284],SSD:[2024,2],SYR:[2024,2732],YEM:[2024,918]}
+};
+const archiveCSV=name=>cached('csv:'+name,async()=>{
+  const r=await fetch(ARCHIVE+name,{signal:AbortSignal.timeout(WB_WAIT)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return(await r.text()).trim().split(/\r?\n/).slice(1).map(l=>l.split(','));
+});
+/* → {retrieved, rows:{ISO3:{year:value}}} or null */
+async function savedWB(code){
+  const own=WB_SAVED[code];
+  if(own)return{retrieved:WB_SAVED.retrieved,rows:Object.fromEntries(Object.entries(own).map(([k,[y,v]])=>[k,{[y]:v}]))};
+  const id=MEASURES.find(m=>m.wb===code)?.id;if(!id)return null;
+  try{
+    const [vals,log]=await Promise.all(['latest.csv','log.csv'].map(archiveCSV));
+    const rows={};
+    vals.forEach(([iso,i,y,v])=>{if(i===id&&v!==''&&isNum(+v))(rows[iso]=rows[iso]||{})[+y]=+v});
+    const retrieved=log.filter(r=>r[1]===id&&r[2]==='yes').map(r=>r[0].slice(0,10)).sort().pop();
+    return retrieved&&Object.keys(rows).length?{retrieved,rows}:null;
+  }catch(e){return null}
+}
+const savedNote=d=>d.saved?` · saved copy, retrieved ${d.saved}`:'';
+
 /* World Bank: one request per indicator covering all 20 countries, most recent non-empty value */
 function fetchWB(code){
   return cached('wb:'+code,async()=>{
     try{
       const url=`https://api.worldbank.org/v2/country/${COUNTRIES.map(c=>c.wb).join(';')}/indicator/${code}?format=json&mrnev=1&per_page=100`;
-      const d=await getJSON(url);
+      const d=await getJSON(url,WB_WAIT);
       if(!Array.isArray(d)||!Array.isArray(d[1]))throw new Error(d?.[0]?.message?.[0]?.value||'Unexpected response');
       const rows={};
       d[1].forEach(i=>{if(isNum(i.value))rows[i.countryiso3code]={value:i.value,year:+i.date}});
       return{ok:true,rows};
-    }catch(e){return{ok:false,error:e.message}}
+    }catch(e){
+      const a=await savedWB(code);if(!a)return{ok:false,error:e.message};
+      const rows={};
+      Object.entries(a.rows).forEach(([iso,ys])=>{const y=Math.max(...Object.keys(ys).map(Number));rows[iso]={value:ys[y],year:y}});
+      return{ok:true,rows,saved:a.retrieved};
+    }
   });
 }
 
@@ -1233,12 +1265,17 @@ const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMont
 function fetchWBSeries(code){
   return cached('wbs:'+code,async()=>{
     try{
-      const d=await getJSON(`https://api.worldbank.org/v2/country/${COUNTRIES.map(c=>c.wb).join(';')}/indicator/${code}?format=json&date=${TREND_FROM}:${THIS_YEAR}&per_page=1000`);
+      const d=await getJSON(`https://api.worldbank.org/v2/country/${COUNTRIES.map(c=>c.wb).join(';')}/indicator/${code}?format=json&date=${TREND_FROM}:${THIS_YEAR}&per_page=1000`,WB_WAIT);
       if(!Array.isArray(d)||!Array.isArray(d[1])||d[0]?.pages>1)throw new Error('Unexpected response');
       const rows={};
       d[1].forEach(i=>{if(isNum(i.value))(rows[i.countryiso3code]=rows[i.countryiso3code]||{})[+i.date]=i.value});
       return{ok:true,rows,seen:[...new Set(d[1].map(i=>i.countryiso3code))]};
-    }catch(e){return{ok:false}}
+    }catch(e){
+      const a=await savedWB(code);if(!a)return{ok:false};
+      const rows={};
+      Object.entries(a.rows).forEach(([iso,ys])=>Object.entries(ys).forEach(([y,v])=>{if(+y>=TREND_FROM)(rows[iso]=rows[iso]||{})[+y]=v}));
+      return{ok:true,rows,saved:a.retrieved};
+    }
   });
 }
 /* → {ok, rows:{ISO3:{year:value}}}; UNHCR stops at the last year with all 20 countries */
@@ -1311,12 +1348,12 @@ async function fillTrends(country,live){
   const ms=MEASURES.filter(m=>m.trend),ss=await Promise.all(ms.map(series));
   if(!live())return;
   box.dataset.key=country?.wb||'all';
-  const data=ms.map((m,i)=>({m,ok:ss[i].ok,pts:ss[i].ok?trendPoints(m,ss[i],country):[]}));
+  const data=ms.map((m,i)=>({m,ok:ss[i].ok,note:savedNote(ss[i]),pts:ss[i].ok?trendPoints(m,ss[i],country):[]}));
   const years=[...new Set(data.flatMap(d=>d.pts.map(p=>p.y)))].sort((a,b)=>b-a);
   box.innerHTML=`<section class="panel"><div class="panel-head"><h2>Trends since ${TREND_FROM} — ${esc(country?country.name:'20-country portfolio')}</h2></div>
-    <div class="tr-grid-box">${data.map(({m,ok,pts})=>{
+    <div class="tr-grid-box">${data.map(({m,ok,pts,note})=>{
       const a=pts[0],z=pts[pts.length-1];
-      return`<figure class="tr"><figcaption><strong>${m.en}</strong><span>${m.unit}${country?'':' · '+trendBasis(m,country)}</span></figcaption>
+      return`<figure class="tr"><figcaption><strong>${m.en}</strong><span>${m.unit}${country?'':' · '+trendBasis(m,country)}${note}</span></figcaption>
       ${pts.length>1?lineChart(m,pts,m.en)+`<p>${a.y}: ${fmtM(m,a.v)} → <strong>${z.y}: ${fmtM(m,z.v)}</strong></p>`
         :`<div class="tr-none">${!ok?'Source unavailable':pts.length?`Only one year reported: ${fmtM(m,z.v)} (${z.y})`:country?'Not reported':'Fewer than 18 countries reported in each year'}</div>`}</figure>`}).join('')}</div>
     <details class="tr-table"><summary>Show these figures as a table</summary><div class="scroll"><table class="dt"><thead><tr><th scope="col">Year</th>${data.map(d=>`<th scope="col">${d.m.en}</th>`).join('')}</tr></thead>
@@ -1358,7 +1395,7 @@ async function fillCompare(live){
     if(chosenCountries.length>=2&&chosenMeasures.length>=1){
       results=`<section class="panel">
         <div class="panel-head"><h2>Your comparison</h2><span class="map-hint">${chosenCountries.length} countries · ${chosenMeasures.length} indicators</span></div>
-        <div class="scroll" tabindex="0" role="region" aria-label="Selected country comparison table"><table class="dt cmp"><thead><tr><th scope="col">Country</th>${chosenMeasures.map(m=>{const i=ms.indexOf(m),ys=ls[i].ok?Object.values(ls[i].rows).filter(Boolean).map(r=>r.year):[];return`<th scope="col">${esc(m.en)}<small>Unit: ${esc(m.unit)}</small><small>Years: ${ys.length?yearSpan(ys):'unavailable'}</small></th>`}).join('')}</tr></thead>
+        <div class="scroll" tabindex="0" role="region" aria-label="Selected country comparison table"><table class="dt cmp"><thead><tr><th scope="col">Country</th>${chosenMeasures.map(m=>{const i=ms.indexOf(m),ys=ls[i].ok?Object.values(ls[i].rows).filter(Boolean).map(r=>r.year):[];return`<th scope="col">${esc(m.en)}<small>Unit: ${esc(m.unit)}</small><small>Years: ${ys.length?yearSpan(ys):'unavailable'}${savedNote(ls[i])}</small></th>`}).join('')}</tr></thead>
         <tbody>${chosenCountries.map(c=>`<tr><th scope="row"><button type="button" data-c="${c.wb}">${esc(c.name)}</button></th>${chosenMeasures.map(m=>{const i=ms.indexOf(m),r=val(i,c);return`<td>${mark(m,c)}${r?fmtM(m,r.value)+`<small>${r.year}</small>`:'<span class="nr">not reported</span>'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
         <p class="panel-note">Sources: UNHCR for displacement indicators and World Bank for other indicators. Each cell shows its reporting year. <span class="mk">!</span> marks a value to review in Data checks. Missing data means no figure was reported, not that the need or issue is absent.</p></section>`;
     }else{
@@ -1392,7 +1429,7 @@ async function buildCSV(country){
     const snap=!m.wb&&u.how!=='live';
     const base=y=>[c.name,c.wb,m.en,m.unit,y];
     const ck=y=>fl.filter(f=>f.id===m.id&&(f.iso===c.wb||f.iso==null)&&(f.year==null||f.year===y)).map(f=>f.rule).join(' ');
-    const tail=[m.wb?'World Bank':'UNHCR',m.wb||['refugees','idps'][m.u]+' (by country of origin)',snap?UNHCR_SNAPSHOT.retrieved:today()];
+    const tail=[m.wb?'World Bank':'UNHCR',m.wb||['refugees','idps'][m.u]+' (by country of origin)',snap?UNHCR_SNAPSHOT.retrieved:[ls[i].saved,ss[i].saved].filter(Boolean).sort()[0]||today()];
     if(!Object.keys(pts).length)out.push([...base(''),'','',ls[i].ok?'not reported':'source unavailable',...tail,ck(null)]);
     else Object.keys(pts).map(Number).sort((a,b)=>a-b).forEach(y=>out.push([...base(y),pts[y],y===L?.year?'yes':'no','ok',...tail,ck(y)]));
   }));
@@ -1514,7 +1551,7 @@ function dataFlags(){
     const data=await Promise.all(MEASURES.map(async m=>{
       const [s,l]=await Promise.all([series(m),latest(m)]);
       const d={id:m.id,ok:l.ok&&(m.wb?s.ok:true),series:s.ok?s.rows:{},latest:l.ok?l.rows:{},zeros:{}};
-      if(m.wb){d.seen=s.seen;return d}
+      if(m.wb){d.seen=s.seen;d.saved=!!(s.saved||l.saved);return d}
       if(!u.years)return{...d,saved:true};
       d.seen=Object.keys(u.years[u.year]);d.zeroYear=u.year;
       if(m.u===1)COUNTRIES.forEach(c=>{d.zeros[c.wb]=Object.keys(u.years).map(Number).filter(y=>y<=u.year&&u.years[y][c.wb]?.[1]===0)});
@@ -1628,14 +1665,14 @@ async function fillPopulation(country,P,live){
   if(country){
     const r=pop.rows[country.wb];
     if(!r){setMC(id,{val:'Not reported',sub:'World Bank',state:1});return}
-    setMC(id,{val:fmt(r.value),sub:`World Bank ${r.year}`});
+    setMC(id,{val:fmt(r.value),sub:`World Bank ${r.year}${savedNote(pop)}`});
     const labels=['Basic water access','Basic sanitation','Electricity','GDP per capita'];
     const lines=ex.map((e,i)=>{const v=e.ok&&e.rows[country.wb];return v?`${labels[i]}: ${fmtWB(extras[i],v.value)} (${v.year})`:null}).filter(Boolean);
     const card=byId(id);card.querySelector('.wb-detail-extras')?.remove();
     if(lines.length)card.querySelector('.mc-sub').insertAdjacentHTML('afterend',`<div class="wb-detail-extras">${lines.join('<br>')}</div>`);
   }else{
     const rs=Object.values(pop.rows);
-    setMC(id,{val:fmt(rs.reduce((a,r)=>a+r.value,0)),sub:`${rs.length} of ${N} countries · World Bank ${yearSpan(rs.map(r=>r.year))}`});
+    setMC(id,{val:fmt(rs.reduce((a,r)=>a+r.value,0)),sub:`${rs.length} of ${N} countries · World Bank ${yearSpan(rs.map(r=>r.year))}${savedNote(pop)}`});
   }
 }
 
@@ -1653,14 +1690,14 @@ async function fillFoodConflict(country,P,live){
   const one=(d,code,src,none)=>{
     const r=d.rows[country.wb];
     if(!r)return{val:'Not reported',sub:none,state:1};
-    if(oldFlag(r.year))return{val:'No recent figure',sub:`Last reported: ${fmtWB(code,r.value)} in ${r.year} · ${src}`,state:1};
-    return{val:fmtWB(code,r.value),sub:`${src} ${r.year}`};
+    if(oldFlag(r.year))return{val:'No recent figure',sub:`Last reported: ${fmtWB(code,r.value)} in ${r.year} · ${src}${savedNote(d)}`,state:1};
+    return{val:fmtWB(code,r.value),sub:`${src} ${r.year}${savedNote(d)}`};
   };
   const rs=food.ok?Object.values(food.rows):[],t=dead.ok?deathsTotal(dead.rows):null;
   setMC(P+'-food',!rs.length?down:country?one(food,FOOD,'% of population · FAO','No FAO figure; check IPC. This does not mean no food insecurity')
-    :{val:fmtWB(FOOD,median(rs.map(r=>r.value))),sub:`of population, median of ${rs.length} of ${N} countries · ${yearSpan(rs.map(r=>r.year))}`});
+    :{val:fmtWB(FOOD,median(rs.map(r=>r.value))),sub:`of population, median of ${rs.length} of ${N} countries · ${yearSpan(rs.map(r=>r.year))}${savedNote(food)}`});
   setMC(P+'-conflict',!t?down:country?one(dead,DEATHS,'UCDP','No World Bank/UCDP figure; check ACLED. This does not mean no deaths')
-    :{val:fmt(t.value),sub:`in ${t.year} · ${t.n} of ${N} countries with a figure${dead.rows.PSE?'':' · Palestine not included'}`});
+    :{val:fmt(t.value),sub:`in ${t.year} · ${t.n} of ${N} countries with a figure${dead.rows.PSE?'':' · Palestine not included'}${savedNote(dead)}`});
 }
 
 async function fillReliefWeb(country,P,feed,summary,live){
@@ -1696,14 +1733,14 @@ async function fillIndicators(country,box,live){
     if(!d.ok)return put(code,UNAVAILABLE);
     if(country){
       const r=d.rows[country.wb];
-      return put(code,r?liveVal(fmtWB(code,r.value),`${r.year} · World Bank`,oldFlag(r.year)):NOT_REPORTED);
+      return put(code,r?liveVal(fmtWB(code,r.value),`${r.year} · World Bank${savedNote(d)}`,oldFlag(r.year)):NOT_REPORTED);
     }
     const rs=Object.values(d.rows);
     if(!rs.length)return put(code,UNAVAILABLE);
     const vals=rs.map(r=>r.value),span=yearSpan(rs.map(r=>r.year));
-    if(code===DEATHS){const t=deathsTotal(d.rows);return put(code,liveVal(fmt(t.value),`total · ${t.n} of ${N} countries · UCDP via World Bank ${t.year}`))}
+    if(code===DEATHS){const t=deathsTotal(d.rows);return put(code,liveVal(fmt(t.value),`total · ${t.n} of ${N} countries · UCDP via World Bank ${t.year}${savedNote(d)}`))}
     const isPop=code==='SP.POP.TOTL';
-    put(code,liveVal(fmtWB(code,isPop?vals.reduce((a,b)=>a+b,0):median(vals)),`${isPop?'total':'median'} · ${rs.length} of ${N} countries · World Bank ${span}`));
+    put(code,liveVal(fmtWB(code,isPop?vals.reduce((a,b)=>a+b,0):median(vals)),`${isPop?'total':'median'} · ${rs.length} of ${N} countries · World Bank ${span}${savedNote(d)}`));
   });
 
   const unhcr=fetchUNHCR().then(u=>{
