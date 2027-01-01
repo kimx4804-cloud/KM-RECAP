@@ -288,7 +288,7 @@ button.ctag{font-family:var(--font)}
   </div>
   <div class="ctags" id="ctags"></div>
 
-  <div class="sb-footer">Connected: World Bank · UNHCR · ReliefWeb · GDACS<br>Not yet reliable: ACLED · HDX HAPI · IPC/WFP · INFORM · ND-GAIN</div>
+  <div class="sb-footer">Connected: World Bank · UNHCR · ReliefWeb · GDACS<br>Not yet reliable: HDX HAPI · INFORM · ND-GAIN</div>
 </aside>
 
 <!-- ── MAIN ── -->
@@ -360,18 +360,18 @@ button.ctag{font-family:var(--font)}
         <div class="mc-links"><a href="https://reliefweb.int/updates" target="_blank" rel="noopener">↗ ReliefWeb</a><a href="https://apidoc.reliefweb.int/" target="_blank" rel="noopener">↗ API docs</a></div>
       </div>
       <div class="mc loading" id="gm-food">
-        <div class="mc-src">WFP · IPC · FEWS NET</div>
-        <div class="mc-label">Food insecurity</div>
+        <div class="mc-src">FAO via World Bank · latest</div>
+        <div class="mc-label">Moderate or severe food insecurity</div>
         <div class="mc-val">—</div>
         <div class="mc-sub">Loading…</div>
-        <div class="mc-links"><a href="https://www.ipcinfo.org/" target="_blank" rel="noopener">↗ IPC Portal</a><a href="https://hungermap.wfp.org/" target="_blank" rel="noopener">↗ WFP HungerMap</a><a href="https://fews.net/" target="_blank" rel="noopener">↗ FEWS NET</a></div>
+        <div class="mc-links"><a href="https://data.worldbank.org/indicator/SN.ITK.MSFI.ZS" target="_blank" rel="noopener">↗ World Bank</a><a href="https://www.ipcinfo.org/" target="_blank" rel="noopener">↗ IPC Portal</a><a href="https://hungermap.wfp.org/" target="_blank" rel="noopener">↗ WFP HungerMap</a><a href="https://fews.net/" target="_blank" rel="noopener">↗ FEWS NET</a></div>
       </div>
       <div class="mc loading" id="gm-conflict">
-        <div class="mc-src">ACLED</div>
-        <div class="mc-label">Conflict events & fatalities</div>
+        <div class="mc-src">UCDP via World Bank · latest</div>
+        <div class="mc-label">Battle-related deaths</div>
         <div class="mc-val">—</div>
         <div class="mc-sub">Loading…</div>
-        <div class="mc-links"><a href="https://acleddata.com/" target="_blank" rel="noopener">↗ ACLED</a><a href="https://data.humdata.org/organization/acled" target="_blank" rel="noopener">↗ HDX</a></div>
+        <div class="mc-links"><a href="https://data.worldbank.org/indicator/VC.BTL.DETH" target="_blank" rel="noopener">↗ World Bank</a><a href="https://ucdp.uu.se/" target="_blank" rel="noopener">↗ UCDP</a><a href="https://acleddata.com/" target="_blank" rel="noopener">↗ ACLED</a></div>
       </div>
     </div>
 
@@ -403,7 +403,7 @@ button.ctag{font-family:var(--font)}
         <div class="disc-item"><p>Source accountability</p><p>All indicators draw exclusively from third-party public datasets. Accuracy, completeness, and timeliness are the responsibility of the respective originating organizations. KOICA does not independently verify or guarantee the correctness of externally sourced data.</p></div>
         <div class="disc-item"><p>Intended use</p><p>This dashboard is a contextual monitoring tool to support situational awareness in FCV settings. It is not intended as the sole basis for operational or funding decisions. Triangulate with field reports and partner assessments before drawing programmatic conclusions.</p></div>
         <div class="disc-item"><p>Data currency & update lag</p><p>Update frequencies vary — near-real-time (ReliefWeb, GDACS) to annual (UNHCR, World Bank). The year is shown with each annual value. Annual indicators may not reflect rapid on-the-ground changes in FCV contexts.</p></div>
-        <div class="disc-item"><p>Coverage limitations</p><p>Small island states (Solomon Islands, São Tomé & Príncipe, Comoros) and conflict-affected states may have incomplete or absent data. “Not reported”, “Unavailable” and “Withheld” are shown separately from zero. Absence of data should not be interpreted as absence of risk.</p></div>
+        <div class="disc-item"><p>Coverage limitations</p><p>Small island states (Solomon Islands, São Tomé & Príncipe, Comoros) and conflict-affected states may have incomplete or absent data. “Not reported” and “Unavailable” are shown separately from zero. Absence of data should not be interpreted as absence of risk.</p></div>
         <div class="disc-footer"><strong style="color:var(--text2);font-weight:500">Version note:</strong> Source APIs are subject to change without notice. Links to external sources are for reference only; KOICA does not endorse any third-party platform or guarantee continued availability.</div>
       </div>
     </div>
@@ -446,14 +446,14 @@ button.ctag{font-family:var(--font)}
         <div class="mc-sub">Loading…</div>
       </div>
       <div class="mc loading" id="cm-food">
-        <div class="mc-src">WFP · IPC · FEWS NET</div>
-        <div class="mc-label">Food insecurity</div>
+        <div class="mc-src">FAO via World Bank · latest</div>
+        <div class="mc-label">Moderate or severe food insecurity</div>
         <div class="mc-val">—</div>
         <div class="mc-sub">Loading…</div>
       </div>
       <div class="mc loading" id="cm-conflict">
-        <div class="mc-src">ACLED</div>
-        <div class="mc-label">Conflict events & fatalities</div>
+        <div class="mc-src">UCDP via World Bank · latest</div>
+        <div class="mc-label">Battle-related deaths</div>
         <div class="mc-val">—</div>
         <div class="mc-sub">Loading…</div>
       </div>
@@ -504,13 +504,12 @@ const COUNTRIES=[
 ];
 
 const INDICATORS=[
-  {domain:'conflict',color:'#f85149',name:'Conflict events count',strength:'strong',sl:'Strong',src:'acled-events',p:[{l:'ACLED Data Explorer',u:'https://acleddata.com/data-export-tool/'}],b:[{l:'ReliefWeb Updates',u:'https://reliefweb.int/updates'}],note:'Monthly political violence/protest events by country or admin area. Near-real-time.'},
-  {domain:'conflict',color:'#f85149',name:'Conflict fatalities',strength:'strong',sl:'Strong — label as reported',src:'acled-fatalities',p:[{l:'ACLED Data Explorer',u:'https://acleddata.com/data-export-tool/'}],b:[{l:'UCDP Conflict Database',u:'https://ucdp.uu.se/exploratory'},{l:'ReliefWeb Updates',u:'https://reliefweb.int/updates'}],note:'Monthly reported fatalities. Always display as indicative — ACLED notes estimates may be revised.'},
+  {domain:'conflict',color:'#f85149',name:'Battle-related deaths',strength:'strong',sl:'Strong — annual',wb:'VC.BTL.DETH',p:[{l:'World Bank / UCDP',u:'https://data.worldbank.org/indicator/VC.BTL.DETH'}],b:[{l:'UCDP',u:'https://ucdp.uu.se/'},{l:'ACLED',u:'https://acleddata.com/'}],note:'Deaths in battles between organised armed parties, per year. Narrower than all conflict deaths. The World Bank has no figure for Palestine.'},
   {domain:'displacement',color:'#d29922',name:'Refugees (by country of origin)',strength:'strong',sl:'Strong',src:'unhcr-refugees',p:[{l:'UNHCR Refugee Statistics',u:'https://www.unhcr.org/refugee-statistics/'}],b:[{l:'UNHCR Data Portal',u:'https://data.unhcr.org/en/'},{l:'HDX Displacement Data',u:'https://data.humdata.org/organization/unhcr'}],note:'People from this country who are refugees elsewhere. Not the number of refugees it hosts. Excludes refugees under UNRWA’s mandate.'},
   {domain:'displacement',color:'#d29922',name:'IDPs',strength:'strong',sl:'Strong — coverage varies',src:'unhcr-idps',p:[{l:'UNHCR Refugee Statistics',u:'https://www.unhcr.org/refugee-statistics/'}],b:[{l:'IOM DTM',u:'https://dtm.iom.int/'},{l:'HDX Displacement Data',u:'https://data.humdata.org/organization/unhcr'}],note:'IDPs in UNHCR statistics, which do not cover every country. DTM is often better for operational movement tracking.'},
   {domain:'displacement',color:'#d29922',name:'Returnees (refugees + IDPs)',strength:'strong',sl:'Strong for refugee contexts',src:'unhcr-returnees',p:[{l:'UNHCR Data Portal',u:'https://data.unhcr.org/en/'}],b:[{l:'IOM DTM',u:'https://dtm.iom.int/'}],note:'Returns recorded during the year. Coverage varies outside UNHCR operations.'},
   {domain:'humanitarian',color:'#3fb950',name:'Humanitarian report volume',strength:'strong',sl:'Very strong',src:'rw-count',p:[{l:'ReliefWeb Updates',u:'https://reliefweb.int/updates'}],b:[{l:'HDX Datasets',u:'https://data.humdata.org/'}],note:'Number of reports in last 6 months for KOICA FCV target countries. Continuously updated.'},
-  {domain:'humanitarian',color:'#3fb950',name:'Food insecurity',strength:'strong',sl:'Strong where IPC/CH exists',src:'wfp-food',p:[{l:'IPC Food Security Portal',u:'https://www.ipcinfo.org/ipc-country-analysis/'}],b:[{l:'WFP HungerMap',u:'https://hungermap.wfp.org/'},{l:'FEWS NET',u:'https://fews.net/'}],note:'IPC phase / people in crisis or worse. Patchy outside IPC/CH system.'},
+  {domain:'humanitarian',color:'#3fb950',name:'Moderate or severe food insecurity',strength:'strong',sl:'Strong — annual',wb:'SN.ITK.MSFI.ZS',p:[{l:'World Bank / FAO',u:'https://data.worldbank.org/indicator/SN.ITK.MSFI.ZS'}],b:[{l:'IPC Portal',u:'https://www.ipcinfo.org/ipc-country-analysis/'},{l:'WFP HungerMap',u:'https://hungermap.wfp.org/'},{l:'FEWS NET',u:'https://fews.net/'}],note:'% of population, FAO survey-based scale. Annual. Not the same as IPC Phase 3+; use the IPC Portal for current crisis levels.'},
   {domain:'humanitarian',color:'#3fb950',name:'Humanitarian needs / people in need',strength:'strong',sl:'Strong for HNO countries',src:'hdx-needs',p:[{l:'HDX Humanitarian Data',u:'https://data.humdata.org/'}],b:[{l:'OCHA Humanitarian Response',u:'https://www.unocha.org/our-work/humanitarian-financing/aid-donor-tracking'},{l:'ReliefWeb Reports',u:'https://reliefweb.int/updates'}],note:'People in need by sector, country, year. May be unavailable for some KOICA countries.'},
   {domain:'climate',color:'#2d8cf0',name:'Disaster events / hazard events',strength:'strong',sl:'Strong — real-time',src:'gdacs-events',p:[{l:'GDACS Disaster Map',u:'https://www.gdacs.org/'}],b:[{l:'ReliefWeb Disasters',u:'https://reliefweb.int/disasters'},{l:'EM-DAT Database',u:'https://www.emdat.be/'}],note:'Disaster events by alert level (Red/Orange/Green). Covers earthquakes, floods, tropical cyclones, volcanoes, wildfires, droughts.'},
   {domain:'climate',color:'#2d8cf0',name:'Most recent disaster event',strength:'strong',sl:'Strong — real-time',src:'gdacs-severity',p:[{l:'GDACS Disaster Map',u:'https://www.gdacs.org/'}],b:[{l:'ReliefWeb Disasters',u:'https://reliefweb.int/disasters'},{l:'OCHA Emergency Response',u:'https://www.unocha.org/'}],note:'Latest event and its GDACS alert level. For validated historical totals, EM-DAT remains the gold standard — use GDACS for current monitoring.'},
@@ -541,9 +540,6 @@ const OLD_AFTER_YEARS=5;               // values older than this are flagged on 
 /* Sources deliberately not shown. Delete a line once the proxy (Code.gs) is fixed AND its values
    have been checked against the source; then add a renderer for it in fillProxyCards(). */
 const WITHHELD={
-  'acled-events':'Withheld: proxy totals look too low and are being checked. Use the source links.',
-  'acled-fatalities':'Withheld: proxy totals look too low and are being checked. Use the source links.',
-  'wfp-food':'Not connected yet. Use the source links for IPC / CH figures.',
   'hdx-rainfall':'Not connected yet. Use the source links.'
 };
 
@@ -655,9 +651,10 @@ const PICK=liveMsg('Country-level only','select a country');
 function setLive(key,container,html){const el=byId(`indlive-${key}-${container}`);if(el)el.innerHTML=html}
 const oldFlag=y=>THIS_YEAR-y>OLD_AFTER_YEARS?`Older data: ${y}`:'';
 
+const FOOD='SN.ITK.MSFI.ZS',DEATHS='VC.BTL.DETH';
 const WGI=['GOV_WGI_GE_EST','GOV_WGI_PV_EST','GOV_WGI_CC_EST','GOV_WGI_RL_EST'];
 function fmtWB(code,v){
-  if(code==='SP.POP.TOTL')return fmt(v);
+  if(code==='SP.POP.TOTL'||code===DEATHS)return fmt(v);
   if(code==='NY.GDP.PCAP.CD')return'$'+Math.round(v).toLocaleString('en-US');
   if(code==='SH.MED.BEDS.ZS'||WGI.includes(code))return v.toFixed(2);
   return v.toFixed(1)+'%';
@@ -1582,12 +1579,11 @@ async function loadView(country){
       ['ACLED','https://acleddata.com/']
     ].map(([l,u])=>`<a class="hero-link" href="${u}" target="_blank" rel="noopener">↗ ${l}</a>`).join('');
   }
-  setMC(P+'-food',{val:'Not connected',sub:'Use IPC, WFP or FEWS NET directly',state:1});
-  setMC(P+'-conflict',{val:'Withheld',sub:'ACLED totals are being checked',state:1});
 
   await Promise.all([
     fillUNHCR(country,P,live),
     fillPopulation(country,P,live),
+    fillFoodConflict(country,P,live),
     fillReliefWeb(country,P,feed,summary,live),
     fillIndicators(country,box,live),
     fillTrends(country,live),
@@ -1643,6 +1639,30 @@ async function fillPopulation(country,P,live){
   }
 }
 
+/* Deaths are added up for one year only. Some countries' last figure is from the 1990s,
+   so adding every "latest" value would mix decades. */
+function deathsTotal(rows){
+  const all=Object.values(rows);if(!all.length)return null;
+  const year=Math.max(...all.map(r=>r.year)),rs=all.filter(r=>r.year===year);
+  return{year,n:rs.length,value:rs.reduce((a,r)=>a+r.value,0)};
+}
+async function fillFoodConflict(country,P,live){
+  const [food,dead]=await Promise.all([FOOD,DEATHS].map(fetchWB));
+  if(!live())return;
+  const down={val:'Unavailable',sub:'World Bank request failed',state:1};
+  const one=(d,code,src,none)=>{
+    const r=d.rows[country.wb];
+    if(!r)return{val:'Not reported',sub:none,state:1};
+    if(oldFlag(r.year))return{val:'No recent figure',sub:`Last reported: ${fmtWB(code,r.value)} in ${r.year} · ${src}`,state:1};
+    return{val:fmtWB(code,r.value),sub:`${src} ${r.year}`};
+  };
+  const rs=food.ok?Object.values(food.rows):[],t=dead.ok?deathsTotal(dead.rows):null;
+  setMC(P+'-food',!rs.length?down:country?one(food,FOOD,'% of population · FAO','No FAO figure; check IPC. This does not mean no food insecurity')
+    :{val:fmtWB(FOOD,median(rs.map(r=>r.value))),sub:`of population, median of ${rs.length} of ${N} countries · ${yearSpan(rs.map(r=>r.year))}`});
+  setMC(P+'-conflict',!t?down:country?one(dead,DEATHS,'UCDP','No World Bank/UCDP figure; check ACLED. This does not mean no deaths')
+    :{val:fmt(t.value),sub:`in ${t.year} · ${t.n} of ${N} countries with a figure${dead.rows.PSE?'':' · Palestine not included'}`});
+}
+
 async function fillReliefWeb(country,P,feed,summary,live){
   const rw=country?country.rw:'';
   const r=await gasGet({source:'reliefweb',rw});if(!live())return;
@@ -1681,6 +1701,7 @@ async function fillIndicators(country,box,live){
     const rs=Object.values(d.rows);
     if(!rs.length)return put(code,UNAVAILABLE);
     const vals=rs.map(r=>r.value),span=yearSpan(rs.map(r=>r.year));
+    if(code===DEATHS){const t=deathsTotal(d.rows);return put(code,liveVal(fmt(t.value),`total · ${t.n} of ${N} countries · UCDP via World Bank ${t.year}`))}
     const isPop=code==='SP.POP.TOTL';
     put(code,liveVal(fmtWB(code,isPop?vals.reduce((a,b)=>a+b,0):median(vals)),`${isPop?'total':'median'} · ${rs.length} of ${N} countries · World Bank ${span}`));
   });
