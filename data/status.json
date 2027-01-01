@@ -1,9 +1,12 @@
 {
- "lastRun": "2026-12-31T17:17:11.961Z",
+ "lastRun": "2027-01-01T17:31:07.087Z",
  "firstDay": "2026-12-28",
- "days": 4,
+ "days": 5,
  "values": 2597,
- "failed": [],
+ "failed": [
+  "population",
+  "water"
+ ],
  "changes": {
   "added": 0,
   "revised": 0,
@@ -90,6 +93,26 @@
    "current": true,
    "en": "IDPs: 11 in 2024, then 0 in 2025; treated as not reported",
    "ko": "국내실향민: 2024년 11 → 2025년 0; 미보고로 처리함"
+  },
+  {
+   "rule": "source",
+   "level": "fault",
+   "iso": null,
+   "id": "population",
+   "year": null,
+   "current": true,
+   "en": "Population: the source did not answer",
+   "ko": "인구: 자료원이 응답하지 않음"
+  },
+  {
+   "rule": "source",
+   "level": "fault",
+   "iso": null,
+   "id": "water",
+   "year": null,
+   "current": true,
+   "en": "Basic drinking water: the source did not answer",
+   "ko": "기초 식수 이용률: 자료원이 응답하지 않음"
   },
   {
    "rule": "jump",
@@ -304,12 +327,32 @@
   {
    "rule": "stale",
    "level": "review",
+   "iso": "LBN",
+   "id": "hospital_beds",
+   "year": 2021,
+   "current": true,
+   "en": "Hospital beds per 1,000: latest value is from 2021",
+   "ko": "인구 1천 명당 병상: 최신 값이 2021년 자료임"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
    "iso": "IRN",
    "id": "hospital_beds",
    "year": 2019,
    "current": true,
    "en": "Hospital beds per 1,000: latest value is from 2019",
    "ko": "인구 1천 명당 병상: 최신 값이 2019년 자료임"
+  },
+  {
+   "rule": "stale",
+   "level": "review",
+   "iso": "SYR",
+   "id": "hospital_beds",
+   "year": 2021,
+   "current": true,
+   "en": "Hospital beds per 1,000: latest value is from 2021",
+   "ko": "인구 1천 명당 병상: 최신 값이 2021년 자료임"
   },
   {
    "rule": "stale",

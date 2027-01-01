@@ -51,3 +51,16 @@ run_utc,indicator,answered,values_held,added,revised,removed,flags,error
 2026-12-31T17:17:11.961Z,political_stability,yes,220,0,0,0,0,
 2026-12-31T17:17:11.961Z,corruption_control,yes,220,0,0,0,0,
 2026-12-31T17:17:11.961Z,rule_of_law,yes,220,0,0,0,0,
+2027-01-01T17:31:07.087Z,refugees,yes,238,0,0,0,1,
+2027-01-01T17:31:07.087Z,idps,yes,238,0,0,0,7,
+2027-01-01T17:31:07.087Z,population,no,220,0,0,0,1,The operation was aborted due to timeout
+2027-01-01T17:31:07.087Z,water,no,200,0,0,0,1,The operation was aborted due to timeout
+2027-01-01T17:31:07.087Z,sanitation,yes,200,0,0,0,0,
+2027-01-01T17:31:07.087Z,electricity,yes,200,0,0,0,3,
+2027-01-01T17:31:07.087Z,gdp_pc,yes,200,0,0,0,9,
+2027-01-01T17:31:07.087Z,hospital_beds,yes,75,0,0,0,13,
+2027-01-01T17:31:07.087Z,primary_enrolment,yes,146,0,0,0,6,
+2027-01-01T17:31:07.087Z,gov_effectiveness,yes,220,0,0,0,0,
+2027-01-01T17:31:07.087Z,political_stability,yes,220,0,0,0,0,
+2027-01-01T17:31:07.087Z,corruption_control,yes,220,0,0,0,0,
+2027-01-01T17:31:07.087Z,rule_of_law,yes,220,0,0,0,0,
